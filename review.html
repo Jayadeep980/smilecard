@@ -191,7 +191,7 @@ const right = el("div");
 const counts = el("div", "counts");
 const cClaimed = el("div", "count"); cClaimed.append(el("b", "", row.card_count), el("span", "", "Cards sent"));
 const cTotal = el("div", "count"); const totalB = el("b", "", "…"); cTotal.append(totalB, el("span", "", row.status === "approved" ? "Total cards" : "All cards if approved"));
-const cHours = el("div", "count"); const hoursB = el("b", "", "…"); cHours.append(hoursB, el("span", "", "Total hours"));
+const cHours = el("div", "count"); const hoursB = el("b", "", "…"); cHours.append(hoursB, el("span", "", "Hours for this"));
 counts.append(cClaimed, cTotal, cHours);
 right.append(counts);
 const carry = el("p", "hint", "");
@@ -199,8 +199,8 @@ right.append(carry);
 
 approvedTotal(row, row.status === "approved" ? row.card_count : row.card_count).then(function (t) {
 totalB.textContent = t;
-hoursB.textContent = Math.floor(t / 2);
-carry.textContent = (t % 2 ? "1 card carries over. " : "") + "Max 5 hours signed per week.";
+hoursB.textContent = Math.floor(t / 2) - Math.floor((t - row.card_count) / 2);
+carry.textContent = (t % 2 ? "1 card carries over to their next submission. " : "") + "Max 5 hours signed per week.";
 }).catch(function () { totalB.textContent = "?"; hoursB.textContent = "?"; });
 
 const msg = el("p", "msg", "");
@@ -227,11 +227,11 @@ if (up.error) throw up.error;
 let subject, message;
 if (status === "approved") {
 const total = await approvedTotal(row, row.card_count);
-const hrs = Math.floor(total / 2);
+const hrs = Math.floor(total / 2) - Math.floor((total - row.card_count) / 2);
 subject = "Your SmileCards were approved!";
 message = "<p>Thank you for making cards for seniors! Your <b>" + row.card_count + " card" + (row.card_count === 1 ? " was" : "s were") + " approved</b> and will be added to our card gallery.</p>";
 if (wantsHours(row)) {
-message += "<p>Your total so far: <b>" + total + " cards = " + hrs + " volunteer hour" + (hrs === 1 ? "" : "s") + "</b>." + (total % 2 ? " 1 card carries over to your next submission." : "") + "</p>";
+message += "<p>This submission earned you <b>" + hrs + " volunteer hour" + (hrs === 1 ? "" : "s") + "</b>." + (total % 2 ? " 1 card carries over to your next submission." : "") + "</p>";
 if (/certificate/i.test(row.hours_choice || "")) message += "<p>Your SmileCard certificate will be emailed to you separately.</p>";
 }
 if (comment) message += "<p><b>Note from our team:</b> " + esc(sentence(comment)) + "</p>";
