@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>SmileCard Review</title>
+<style>
+:root { --blue:#2a56d6; --pink:#b3266f; --ink:#1b2236; --muted:#5c6580; --line:#dde2ee; --bg:#f4f6fb; --ok:#12794a; --okbg:#e2f4ea; --bad:#b3261e; --badbg:#fbe6e4; --warnbg:#fff3d6; --warn:#7a5200; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; padding:20px 14px; }
+main { max-width:980px; margin:0 auto; display:flex; flex-direction:column; gap:16px; }
+h1 { margin:0; font-size:26px; }
+.top { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
+.rule { display:inline-block; margin-top:6px; padding:3px 10px; border:1px solid var(--line); border-radius:999px; font-size:13px; color:var(--muted); }
+.box { background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px; }
+label { display:block; font-weight:600; margin:10px 0 4px; }
+input, textarea, select { width:100%; padding:10px; font:inherit; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
+textarea { min-height:80px; resize:vertical; }
+button { font:600 15px system-ui,sans-serif; padding:10px 16px; border-radius:8px; border:1px solid transparent; cursor:pointer; }
+button[disabled] { opacity:.55; cursor:default; }
+.primary { background:var(--blue); color:#fff; }
+.approve { background:var(--ok); color:#fff; flex:1; }
+.reject { background:#fff; color:var(--bad); border-color:var(--bad); flex:1; }
+.ghost { background:#fff; color:var(--ink); border-color:var(--line); }
+.tabs { display:flex; gap:8px; flex-wrap:wrap; }
+.tabs button.on { background:var(--ink); color:#fff; }
+.card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:18px; }
+@media (max-width:760px) { .card { grid-template-columns:minmax(0,1fr); } }
+.who { font-size:19px; font-weight:700; margin:0; overflow-wrap:anywhere; }
+.meta { color:var(--muted); font-size:13px; overflow-wrap:anywhere; margin:2px 0; }
+.pill { display:inline-block; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; padding:2px 9px; border-radius:999px; margin-top:6px; }
+.pill.pending { background:var(--warnbg); color:var(--warn); }
+.pill.approved { background:var(--okbg); color:var(--ok); }
+.pill.rejected { background:var(--badbg); color:var(--bad); }
+.pics { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.pics a { display:block; }
+.pics img { width:130px; height:130px; object-fit:cover; border-radius:8px; border:1px solid var(--line); background:var(--bg); }
+.pics .link { display:inline-block; padding:8px 12px; border:1px solid var(--line); border-radius:8px; text-decoration:none; color:var(--blue); font-weight:600; }
+.counts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.count { border:1px solid var(--line); border-radius:10px; padding:8px; }
+.count b { display:block; font-size:22px; }
+.count span { font-size:12px; color:var(--muted); }
+.hint { font-size:12px; color:var(--muted); margin:4px 0 0; }
+.btns { display:flex; gap:8px; margin-top:10px; }
+.msg { font-size:14px; font-weight:600; margin:8px 0 0; min-height:1em; }
+.msg.ok { color:var(--ok); }
+.msg.bad { color:var(--bad); }
+.empty { text-align:center; color:var(--muted); border:1px dashed var(--line); border-radius:12px; padding:28px; }
+[hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+<div class="top">
+<div>
+<h1>SmileCard Review</h1>
+<span class="rule">2 cards = 1 volunteer hour · an odd card carries over</span>
+</div>
+<button class="ghost" id="logout" hidden>Sign out</button>
+</div>
+
+<!-- Login -->
+<section class="box" id="loginBox" hidden>
+<form id="loginForm">
+<label for="loginEmail">Email</label>
+<input type="email" id="loginEmail" required autocomplete="username">
+<label for="loginPass">Password</label>
+<input type="password" id="loginPass" required autocomplete="current-password">
+<div class="btns"><button class="primary" type="submit">Sign in</button></div>
+<p class="msg bad" id="loginMsg"></p>
+</form>
+</section>
+
+<!-- App -->
+<section id="app" hidden>
+<div class="tabs" id="tabs">
+<button data-status="pending" class="on">Pending</button>
+<button data-status="approved">Approved</button>
+<button data-status="rejected">Rejected</button>
+<button data-status="refresh" class="ghost">↻ Refresh</button>
+</div>
+<div id="list" style="display:flex;flex-direction:column;gap:14px;margin-top:14px"></div>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script>
+// ===== Your settings (safe to be public) =====
+const SUPABASE_URL = "https://bhmovindfycefgkkqdbt.supabase.co";
+const SUPABASE_KEY = "PASTE_SUPABASE_KEY_HERE";
+const EMAILJS_PUBLIC_KEY = "PASTE_EMAILJS_PUBLIC_KEY_HERE";
+const EMAILJS_SERVICE = "service_errwhvw";
+const EMAILJS_TEMPLATE_REPLY = "template_reply";
+// ==============================================
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+
+const loginBox = document.getElementById("loginBox");
+const app = document.getElementById("app");
+const list = document.getElementById("list");
+const logoutBtn = document.getElementById("logout");
+let currentStatus = "pending";
+
+function el(tag, cls, text) {
+const n = document.createElement(tag);
+if (cls) n.className = cls;
+if (text !== undefined && text !== null) n.textContent = String(text);
+return n;
+}
+
+function driveId(url) {
+const m = String(url || "").match(/\/d\/([A-Za-z0-9_-]+)/);
+return m ? m[1] : null;
+}
+
+function wantsHours(row) {
+return !/^no/i.test(String(row.hours_choice || "").trim());
+}
+
+// Total approved cards for this person (matches main email and "earlier email")
+async function approvedTotal(row, extraCards) {
+const emails = [row.email, row.other_email]
+.map(function (e) { return String(e || "").trim().toLowerCase(); })
+.filter(function (e) { return e && e.indexOf("@") > 0; });
+let total = extraCards || 0;
+const seen = new Set();
+for (const e of emails) {
+const r1 = await db.from("submissions").select("id, card_count").eq("status", "approved").ilike("email", e);
+const r2 = await db.from("submissions").select("id, card_count").eq("status", "approved").ilike("other_email", e);
+if (r1.error) throw r1.error;
+if (r2.error) throw r2.error;
+r1.data.concat(r2.data).forEach(function (x) {
+if (!seen.has(x.id) && x.id !== row.id) { seen.add(x.id); total += x.card_count || 0; }
+});
+}
+return total;
+}
+
+function buildCard(row) {
+const card = el("section", "card");
+
+// Left: who + photos
+const left = el("div");
+left.append(el("h2", "who", row.name || "Unknown"));
+left.append(el("p", "meta", row.email || ""));
+if (row.other_email) left.append(el("p", "meta", "Earlier email: " + row.other_email));
+left.append(el("p", "meta", "Sent " + new Date(row.created_at).toLocaleString()));
+if (row.categories) left.append(el("p", "meta", "Categories: " + row.categories));
+if (row.hours_choice) left.append(el("p", "meta", "Hours: " + row.hours_choice));
+left.append(el("span", "pill " + row.status, row.status));
+
+const pics = el("div", "pics");
+(row.photos || []).forEach(function (url, i) {
+const id = driveId(url);
+const a = document.createElement("a");
+a.href = url; a.target = "_blank"; a.rel = "noopener";
+if (id) {
+const img = document.createElement("img");
+img.src = "https://drive.google.com/thumbnail?id=" + encodeURIComponent(id) + "&sz=w400";
+img.alt = "Card photo " + (i + 1);
+img.loading = "lazy";
+img.onerror = function () { a.replaceChildren(document.createTextNode("Photo " + (i + 1))); a.className = "link"; };
+a.append(img);
+} else {
+a.className = "link"; a.textContent = "Photo " + (i + 1);
+}
+pics.append(a);
+});
+if (!pics.children.length) pics.append(el("p", "meta", "No photos attached."));
+left.append(pics);
+left.append(el("p", "hint", "Tap a photo to open it in Google Drive."));
+
+// Right: counts + decision
+const right = el("div");
+const counts = el("div", "counts");
+const cClaimed = el("div", "count"); cClaimed.append(el("b", "", row.card_count), el("span", "", "Cards sent"));
+const cTotal = el("div", "count"); const totalB = el("b", "", "…"); cTotal.append(totalB, el("span", "", row.status === "approved" ? "Total cards" : "Total if approved"));
+const cHours = el("div", "count"); const hoursB = el("b", "", "…"); cHours.append(hoursB, el("span", "", "Hours"));
+counts.append(cClaimed, cTotal, cHours);
+right.append(counts);
+const carry = el("p", "hint", "");
+right.append(carry);
+
+approvedTotal(row, row.status === "approved" ? row.card_count : row.card_count).then(function (t) {
+totalB.textContent = t;
+hoursB.textContent = Math.floor(t / 2);
+carry.textContent = (t % 2 ? "1 card carries over. " : "") + "Max 5 hours signed per week.";
+}).catch(function () { totalB.textContent = "?"; hoursB.textContent = "?"; });
+
+const msg = el("p", "msg", "");
+
+if (row.status === "pending") {
+const lab = el("label", "", "Your comment");
+const ta = document.createElement("textarea");
+ta.placeholder = "Optional when approving. Required when rejecting (it goes to the sender).";
+const btns = el("div", "btns");
+const ok = el("button", "approve", "Approve");
+const no = el("button", "reject", "Reject");
+btns.append(ok, no);
+right.append(lab, ta, btns, msg);
+
+async function decide(status) {
+const comment = ta.value.trim();
+if (status === "rejected" && !comment) { msg.className = "msg bad"; msg.textContent = "Add a comment so the sender knows what to fix."; ta.focus(); return; }
+ok.disabled = no.disabled = true;
+msg.className = "msg"; msg.textContent = "Saving…";
+try {
+const up = await db.from("submissions").update({ status: status, comment: comment || null }).eq("id", row.id);
+if (up.error) throw up.error;
+
+let subject, message;
+if (status === "approved") {
+const total = await approvedTotal(row, row.card_count);
+subject = "Your SmileCards were approved!";
+message = "Thank you! Your " + row.card_count + " card" + (row.card_count === 1 ? " was" : "s were") + " approved.";
+if (wantsHours(row)) {
+message += " You've now sent " + total + " cards in total = " + Math.floor(total / 2) + " volunteer hour" + (Math.floor(total / 2) === 1 ? "" : "s") + ".";
+if (total % 2) message += " 1 card carries over to your next submission.";
+}
+if (comment) message += " " + comment;
+} else {
+subject = "About your SmileCard submission";
+message = "Thank you for making cards! We couldn't approve this submission yet: " + comment + " Feel free to fix it and send again.";
+}
+
+msg.textContent = "Sending email…";
+try {
+await emailjs.send(EMAILJS_SERVICE, EMAILJS_TEMPLATE_REPLY, {
+to_email: row.email, name: row.name, subject: subject, message: message
+});
+msg.className = "msg ok";
+msg.textContent = (status === "approved" ? "Approved" : "Rejected") + " and emailed.";
+} catch (mailErr) {
+console.error(mailErr);
+msg.className = "msg bad";
+msg.textContent = "Saved, but the email didn't send. You may need to email " + row.email + " yourself.";
+}
+setTimeout(load, 1500);
+} catch (err) {
+console.error(err);
+ok.disabled = no.disabled = false;
+msg.className = "msg bad";
+msg.textContent = "Couldn't save: " + (err.message || err);
+}
+}
+ok.addEventListener("click", function () { decide("approved"); });
+no.addEventListener("click", function () { decide("rejected"); });
+} else {
+if (row.comment) right.append(el("p", "meta", "Your comment: " + row.comment));
+const undo = el("button", "ghost", "Move back to pending");
+undo.style.marginTop = "10px";
+undo.addEventListener("click", async function () {
+undo.disabled = true;
+const up = await db.from("submissions").update({ status: "pending", comment: null }).eq("id", row.id);
+if (up.error) { msg.className = "msg bad"; msg.textContent = up.error.message; undo.disabled = false; return; }
+load();
+});
+right.append(undo, msg);
+right.append(el("p", "hint", "This won't unsend any email already sent."));
+}
+
+card.append(left, right);
+return card;
+}
+
+async function load() {
+list.replaceChildren(el("div", "empty", "Loading…"));
+const res = await db.from("submissions").select("*").eq("status", currentStatus)
+.order("created_at", { ascending: currentStatus === "pending" });
+if (res.error) { list.replaceChildren(el("div", "empty", "Couldn't load: " + res.error.message)); return; }
+if (!res.data.length) {
+list.replaceChildren(el("div", "empty", currentStatus === "pending" ? "All caught up. New submissions will show up here." : "Nothing here yet."));
+return;
+}
+list.replaceChildren.apply(list, res.data.map(buildCard));
+}
+
+document.getElementById("tabs").addEventListener("click", function (e) {
+const b = e.target.closest("button"); if (!b) return;
+if (b.dataset.status !== "refresh") {
+currentStatus = b.dataset.status;
+document.querySelectorAll("#tabs button").forEach(function (x) { x.classList.toggle("on", x === b); });
+}
+load();
+});
+
+document.getElementById("loginForm").addEventListener("submit", async function (e) {
+e.preventDefault();
+const m = document.getElementById("loginMsg");
+m.textContent = "";
+const r = await db.auth.signInWithPassword({
+email: document.getElementById("loginEmail").value.trim(),
+password: document.getElementById("loginPass").value
+});
+if (r.error) { m.textContent = r.error.message; return; }
+showApp();
+});
+
+logoutBtn.addEventListener("click", async function () {
+await db.auth.signOut();
+showLogin();
+});
+
+function showLogin() { loginBox.hidden = false; app.hidden = true; logoutBtn.hidden = true; }
+function showApp() { loginBox.hidden = true; app.hidden = false; logoutBtn.hidden = false; load(); }
+
+db.auth.getSession().then(function (r) {
+if (r.data && r.data.session) showApp(); else showLogin();
+});
+</script>
+</body>
+</html>
