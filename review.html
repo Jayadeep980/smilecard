@@ -116,6 +116,19 @@ const m = String(url || "").match(/\/d\/([A-Za-z0-9_-]+)/);
 return m ? m[1] : null;
 }
 
+function esc(s) {
+return String(s).replace(/[&<>"']/g, function (c) {
+return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+});
+}
+
+function sentence(s) {
+s = String(s || "").trim();
+if (!s) return "";
+s = s.charAt(0).toUpperCase() + s.slice(1);
+return /[.!?]$/.test(s) ? s : s + ".";
+}
+
 function wantsHours(row) {
 return !/^no/i.test(String(row.hours_choice || "").trim());
 }
@@ -214,16 +227,19 @@ if (up.error) throw up.error;
 let subject, message;
 if (status === "approved") {
 const total = await approvedTotal(row, row.card_count);
+const hrs = Math.floor(total / 2);
 subject = "Your SmileCards were approved!";
-message = "Thank you! Your " + row.card_count + " card" + (row.card_count === 1 ? " was" : "s were") + " approved.";
+message = "<p>Thank you for making cards for seniors! Your <b>" + row.card_count + " card" + (row.card_count === 1 ? " was" : "s were") + " approved</b> and will be added to our card gallery.</p>";
 if (wantsHours(row)) {
-message += " You've now sent " + total + " cards in total = " + Math.floor(total / 2) + " volunteer hour" + (Math.floor(total / 2) === 1 ? "" : "s") + ".";
-if (total % 2) message += " 1 card carries over to your next submission.";
+message += "<p>Your total so far: <b>" + total + " cards = " + hrs + " volunteer hour" + (hrs === 1 ? "" : "s") + "</b>." + (total % 2 ? " 1 card carries over to your next submission." : "") + "</p>";
+if (/certificate/i.test(row.hours_choice || "")) message += "<p>Your SmileCard certificate will be emailed to you separately.</p>";
 }
-if (comment) message += " " + comment;
+if (comment) message += "<p><b>Note from our team:</b> " + esc(sentence(comment)) + "</p>";
 } else {
 subject = "About your SmileCard submission";
-message = "Thank you for making cards! We couldn't approve this submission yet: " + comment + " Feel free to fix it and send again.";
+message = "<p>Thank you for making cards for seniors! We weren't able to approve this submission yet.</p>"
++ "<p><b>What to fix:</b> " + esc(sentence(comment)) + "</p>"
++ "<p>Feel free to update your card and send it again. We'd love to include it!</p>";
 }
 
 msg.textContent = "Sending email…";
