@@ -221,38 +221,41 @@ if (status === "rejected" && !comment) { msg.className = "msg bad"; msg.textCont
 ok.disabled = no.disabled = true;
 msg.className = "msg"; msg.textContent = "Saving…";
 try {
-const up = await db.from("submissions").update({ status: status, comment: comment || null }).eq("id", row.id);
-if (up.error) throw up.error;
-
-let subject, message;
 if (status === "approved") {
 const total = await approvedTotal(row, row.card_count);
 const hrs = Math.floor(total / 2) - Math.floor((total - row.card_count) / 2);
-subject = "Your SmileCards were approved!";
-message = "<p>Thank you for making cards for seniors! Your <b>" + row.card_count + " card" + (row.card_count === 1 ? " was" : "s were") + " approved</b> and will be added to our card gallery.</p>";
+const attachForm = wantsHours(row) && hrs > 0;
+let message = "<p>Thank you for making cards for seniors! Your <b>" + row.card_count + " card" + (row.card_count === 1 ? " was" : "s were") + " approved</b> and will be added to our card gallery.</p>";
 if (wantsHours(row)) {
 message += "<p>This submission earned you <b>" + hrs + " volunteer hour" + (hrs === 1 ? "" : "s") + "</b>." + (total % 2 ? " 1 card carries over to your next submission." : "") + "</p>";
-if (/certificate/i.test(row.hours_choice || "")) message += "<p>Your SmileCard certificate will be emailed to you separately.</p>";
+if (attachForm) message += "<p>Your signed volunteer hours form is attached to this email.</p>";
 }
 if (comment) message += "<p><b>Note from our team:</b> " + esc(sentence(comment)) + "</p>";
+const up = await db.from("submissions").update({
+status: "approved", comment: comment || null,
+email_subject: "Your SmileCards were approved!", email_html: message, email_pending: true
+}).eq("id", row.id);
+if (up.error) throw up.error;
+msg.className = "msg ok";
+msg.textContent = "Approved. The email" + (attachForm ? " with the hours form" : "") + " sends within about a minute.";
 } else {
-subject = "About your SmileCard submission";
-message = "<p>Thank you for making cards for seniors! We weren't able to approve this submission yet.</p>"
+const up = await db.from("submissions").update({ status: "rejected", comment: comment }).eq("id", row.id);
+if (up.error) throw up.error;
+const message = "<p>Thank you for making cards for seniors! We weren't able to approve this submission yet.</p>"
 + "<p><b>What to fix:</b> " + esc(sentence(comment)) + "</p>"
 + "<p>Feel free to update your card and send it again. We'd love to include it!</p>";
-}
-
 msg.textContent = "Sending email…";
 try {
 await emailjs.send(EMAILJS_SERVICE, EMAILJS_TEMPLATE_REPLY, {
-to_email: row.email, name: row.name, subject: subject, message: message
+to_email: row.email, name: row.name, subject: "About your SmileCard submission", message: message
 });
 msg.className = "msg ok";
-msg.textContent = (status === "approved" ? "Approved" : "Rejected") + " and emailed.";
+msg.textContent = "Rejected and emailed.";
 } catch (mailErr) {
 console.error(mailErr);
 msg.className = "msg bad";
 msg.textContent = "Saved, but the email didn't send. You may need to email " + row.email + " yourself.";
+}
 }
 setTimeout(load, 1500);
 } catch (err) {
@@ -270,12 +273,12 @@ const undo = el("button", "ghost", "Move back to pending");
 undo.style.marginTop = "10px";
 undo.addEventListener("click", async function () {
 undo.disabled = true;
-const up = await db.from("submissions").update({ status: "pending", comment: null }).eq("id", row.id);
+const up = await db.from("submissions").update({ status: "pending", comment: null, email_pending: false }).eq("id", row.id);
 if (up.error) { msg.className = "msg bad"; msg.textContent = up.error.message; undo.disabled = false; return; }
 load();
 });
 right.append(undo, msg);
-right.append(el("p", "hint", "This won't unsend any email already sent."));
+right.append(el("p", "hint", "If you move it back within a minute of approving, the approval email is cancelled. Otherwise it can't be unsent."));
 }
 
 card.append(left, right);
