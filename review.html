@@ -93,7 +93,7 @@ button[disabled] { opacity:.55; cursor:default; }
 <div id="list" style="display:flex;flex-direction:column;gap:14px"></div>
 <aside class="saved" id="saved">
 <h2>Saved comments</h2>
-<p class="hint" style="margin:0">Tap a comment box first, then <b>Use</b> to drop the text in. Or <b>Copy</b> it.</p>
+<p class="hint" style="margin:0">Click <b>Insert into comment</b> to add a note to the comment box you last clicked (or the first one on the page).</p>
 <div id="savedList" style="display:flex;flex-direction:column;gap:8px"></div>
 <textarea id="newSaved" placeholder="Type a comment you use a lot…" style="min-height:70px"></textarea>
 <button class="primary small" id="addSaved" type="button">+ Save comment</button>
@@ -133,15 +133,18 @@ box.replaceChildren.apply(box, r.data.map(function (item) {
 const wrap = el("div", "saved-item");
 wrap.append(el("p", "", item.text));
 const btns = el("div", "saved-btns");
-const use = el("button", "approve", "Use"); use.type = "button";
+const use = el("button", "approve", "Insert into comment"); use.type = "button";
 const copy = el("button", "ghost", "Copy"); copy.type = "button";
 const del = el("button", "reject", "Delete"); del.type = "button";
 use.addEventListener("click", function () {
 if (!lastTa || !document.body.contains(lastTa) || lastTa.disabled) {
-flashSaved("Tap a comment box first.", true); return;
+lastTa = Array.from(document.querySelectorAll("#list textarea")).find(function (x) { return !x.disabled; }) || null;
 }
+if (!lastTa) { flashSaved("No comment box to fill on this tab.", true); return; }
 lastTa.value = lastTa.value.trim() ? lastTa.value.trim() + " " + item.text : item.text;
 lastTa.focus();
+lastTa.scrollIntoView({ behavior: "smooth", block: "center" });
+flashSaved("Added to the comment.");
 });
 copy.addEventListener("click", async function () {
 try { await navigator.clipboard.writeText(item.text); flashSaved("Copied!"); }
