@@ -355,7 +355,7 @@ if (wantsHours(row)) {
 message += "<p>This submission earned you <b>" + hrs + " volunteer hour" + (hrs === 1 ? "" : "s") + "</b>." + (total % 2 ? " 1 card carries over to your next submission." : "") + "</p>";
 if (attachForm) message += "<p>Your signed volunteer hours form is attached to this email.</p>";
 }
-if (comment) message += "<p><b>Note from our team:</b> " + esc(sentence(comment)) + "</p>";
+if (comment) message += "<p><b>Note from our team:</b> " + esc(sentence(comment)).replace(/\n/g, "<br>") + "</p>";
 const up = await db.from("submissions").update({
 status: "approved", comment: comment || null,
 email_subject: "Your SmileCards were approved!", email_html: message, email_pending: true
@@ -367,7 +367,7 @@ msg.textContent = "Approved. The email" + (attachForm ? " with the hours form" :
 const up = await db.from("submissions").update({ status: "rejected", comment: comment }).eq("id", row.id);
 if (up.error) throw up.error;
 const message = "<p>Thank you for making cards for seniors! We weren't able to approve this submission yet.</p>"
-+ "<p><b>What to fix:</b> " + esc(sentence(comment)) + "</p>"
++ "<p><b>What to fix:</b> " + esc(sentence(comment)).replace(/\n/g, "<br>") + "</p>"
 + "<p>Feel free to update your card and send it again. We'd love to include it!</p>";
 msg.textContent = "Sending email…";
 try {
