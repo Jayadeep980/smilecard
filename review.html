@@ -9,7 +9,7 @@
 :root { --blue:#2a56d6; --pink:#b3266f; --ink:#1b2236; --muted:#5c6580; --line:#dde2ee; --bg:#f4f6fb; --ok:#12794a; --okbg:#e2f4ea; --bad:#b3261e; --badbg:#fbe6e4; --warnbg:#fff3d6; --warn:#7a5200; }
 * { box-sizing:border-box; }
 body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; padding:20px 14px; }
-main { max-width:980px; margin:0 auto; display:flex; flex-direction:column; gap:16px; }
+main { max-width:1280px; margin:0 auto; display:flex; flex-direction:column; gap:16px; }
 h1 { margin:0; font-size:26px; }
 .top { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
 .rule { display:inline-block; margin-top:6px; padding:3px 10px; border:1px solid var(--line); border-radius:999px; font-size:13px; color:var(--muted); }
@@ -48,6 +48,15 @@ button[disabled] { opacity:.55; cursor:default; }
 .msg.bad { color:var(--bad); }
 .empty { text-align:center; color:var(--muted); border:1px dashed var(--line); border-radius:12px; padding:28px; }
 [hidden] { display:none !important; }
+.layout { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:18px; align-items:start; }
+@media (max-width:1000px) { .layout { grid-template-columns:minmax(0,1fr); } .saved { order:-1; } }
+.saved { position:sticky; top:14px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:10px; max-height:calc(100vh - 28px); overflow:auto; }
+.saved h2 { margin:0; font-size:17px; }
+.saved-item { border:1px solid var(--line); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px; }
+.saved-item p { margin:0; white-space:pre-wrap; font-size:14px; overflow-wrap:anywhere; }
+.saved-btns { display:flex; gap:6px; flex-wrap:wrap; }
+.saved-btns button { padding:6px 10px; font-size:13px; }
+.small { font-size:13px; padding:6px 10px; }
 </style>
 </head>
 <body>
@@ -80,7 +89,17 @@ button[disabled] { opacity:.55; cursor:default; }
 <button data-status="rejected">Rejected</button>
 <button data-status="refresh" class="ghost">↻ Refresh</button>
 </div>
-<div id="list" style="display:flex;flex-direction:column;gap:14px;margin-top:14px"></div>
+<div class="layout" style="margin-top:14px">
+<div id="list" style="display:flex;flex-direction:column;gap:14px"></div>
+<aside class="saved" id="saved">
+<h2>Saved comments</h2>
+<p class="hint" style="margin:0">Tap a comment box first, then <b>Use</b> to drop the text in. Or <b>Copy</b> it.</p>
+<div id="savedList" style="display:flex;flex-direction:column;gap:8px"></div>
+<textarea id="newSaved" placeholder="Type a comment you use a lot…" style="min-height:70px"></textarea>
+<button class="primary small" id="addSaved" type="button">+ Save comment</button>
+<p class="msg" id="savedMsg"></p>
+</aside>
+</div>
 </section>
 </main>
 
@@ -103,6 +122,60 @@ const app = document.getElementById("app");
 const list = document.getElementById("list");
 const logoutBtn = document.getElementById("logout");
 let currentStatus = "pending";
+let lastTa = null;
+
+async function loadSaved() {
+const box = document.getElementById("savedList");
+const r = await db.from("saved_replies").select("*").order("created_at", { ascending: true });
+if (r.error) { box.replaceChildren(el("p", "hint", "Couldn't load saved comments: " + r.error.message)); return; }
+if (!r.data.length) { box.replaceChildren(el("p", "hint", "No saved comments yet.")); return; }
+box.replaceChildren.apply(box, r.data.map(function (item) {
+const wrap = el("div", "saved-item");
+wrap.append(el("p", "", item.text));
+const btns = el("div", "saved-btns");
+const use = el("button", "approve", "Use"); use.type = "button";
+const copy = el("button", "ghost", "Copy"); copy.type = "button";
+const del = el("button", "reject", "Delete"); del.type = "button";
+use.addEventListener("click", function () {
+if (!lastTa || !document.body.contains(lastTa) || lastTa.disabled) {
+flashSaved("Tap a comment box first.", true); return;
+}
+lastTa.value = lastTa.value.trim() ? lastTa.value.trim() + " " + item.text : item.text;
+lastTa.focus();
+});
+copy.addEventListener("click", async function () {
+try { await navigator.clipboard.writeText(item.text); flashSaved("Copied!"); }
+catch (e) { flashSaved("Couldn't copy. Select the text and copy it instead.", true); }
+});
+del.addEventListener("click", async function () {
+if (!confirm("Delete this saved comment?")) return;
+const d = await db.from("saved_replies").delete().eq("id", item.id);
+if (d.error) { flashSaved(d.error.message, true); return; }
+loadSaved();
+});
+btns.append(use, copy, del);
+wrap.append(btns);
+return wrap;
+}));
+}
+
+function flashSaved(text, bad) {
+const m = document.getElementById("savedMsg");
+m.className = "msg " + (bad ? "bad" : "ok");
+m.textContent = text;
+setTimeout(function () { if (m.textContent === text) m.textContent = ""; }, 2500);
+}
+
+document.getElementById("addSaved").addEventListener("click", async function () {
+const t = document.getElementById("newSaved");
+const text = t.value.trim();
+if (!text) { flashSaved("Type something first.", true); return; }
+const r = await db.from("saved_replies").insert({ text: text });
+if (r.error) { flashSaved(r.error.message, true); return; }
+t.value = "";
+flashSaved("Saved!");
+loadSaved();
+});
 
 function el(tag, cls, text) {
 const n = document.createElement(tag);
@@ -169,6 +242,7 @@ left.append(box);
 const right = el("div");
 const lab = el("label", "", "Your reply");
 const ta = document.createElement("textarea");
+ta.addEventListener("focus", function () { lastTa = ta; });
 ta.placeholder = "Type your full reply. It's sent in the same email thread, with your SmileCard signature.";
 const btns = el("div", "btns");
 const ok = el("button", "approve", "Send reply");
@@ -255,6 +329,7 @@ const msg = el("p", "msg", "");
 if (row.status === "pending") {
 const lab = el("label", "", "Your comment");
 const ta = document.createElement("textarea");
+ta.addEventListener("focus", function () { lastTa = ta; });
 ta.placeholder = "Optional when approving. Required when rejecting (it goes to the sender).";
 const btns = el("div", "btns");
 const ok = el("button", "approve", "Approve");
@@ -371,7 +446,7 @@ showLogin();
 });
 
 function showLogin() { loginBox.hidden = false; app.hidden = true; logoutBtn.hidden = true; }
-function showApp() { loginBox.hidden = true; app.hidden = false; logoutBtn.hidden = false; load(); }
+function showApp() { loginBox.hidden = true; app.hidden = false; logoutBtn.hidden = false; load(); loadSaved(); }
 
 db.auth.getSession().then(function (r) {
 if (r.data && r.data.session) showApp(); else showLogin();
