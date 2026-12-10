@@ -152,7 +152,54 @@ if (!seen.has(x.id) && x.id !== row.id) { seen.add(x.id); total += x.card_count 
 return total;
 }
 
+function buildMessageCard(row) {
+const card = el("section", "card");
+const left = el("div");
+left.append(el("h2", "who", row.name || "Unknown"));
+left.append(el("p", "meta", row.email || ""));
+left.append(el("p", "meta", "Replied " + new Date(row.created_at).toLocaleString()));
+if (row.categories) left.append(el("p", "meta", row.categories));
+left.append(el("span", "pill pending", "Reply from sender"));
+const box = el("div", "box");
+box.style.marginTop = "10px";
+box.style.whiteSpace = "pre-wrap";
+box.textContent = row.message || "(empty message)";
+left.append(box);
+
+const right = el("div");
+const lab = el("label", "", "Your reply");
+const ta = document.createElement("textarea");
+ta.placeholder = "Type your full reply. It's sent in the same email thread, with your SmileCard signature.";
+const btns = el("div", "btns");
+const ok = el("button", "approve", "Send reply");
+const no = el("button", "reject", "Dismiss");
+btns.append(ok, no);
+const msg = el("p", "msg", "");
+right.append(lab, ta, btns, msg, el("p", "hint", "Dismiss: nothing is sent."));
+
+async function act(send) {
+const text = ta.value.trim();
+if (send && !text) { msg.className = "msg bad"; msg.textContent = "Type a reply first."; ta.focus(); return; }
+ok.disabled = no.disabled = true;
+const html = text.split(/\n\s*\n/).map(function (para) { return "<p>" + esc(para).replace(/\n/g, "<br>") + "</p>"; }).join("");
+const fields = send
+? { status: "replied", comment: text, reply_html: html, reply_pending: true }
+: { status: "dismissed" };
+const up = await db.from("submissions").update(fields).eq("id", row.id);
+if (up.error) { ok.disabled = no.disabled = false; msg.className = "msg bad"; msg.textContent = up.error.message; return; }
+msg.className = "msg ok";
+msg.textContent = send ? "Reply sends within about a minute." : "Dismissed.";
+setTimeout(load, 1500);
+}
+ok.addEventListener("click", function () { act(true); });
+no.addEventListener("click", function () { act(false); });
+
+card.append(left, right);
+return card;
+}
+
 function buildCard(row) {
+if (row.kind === "message") return buildMessageCard(row);
 const card = el("section", "card");
 
 // Left: who + photos
