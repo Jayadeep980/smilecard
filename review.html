@@ -349,11 +349,13 @@ try {
 if (status === "approved") {
 const total = await approvedTotal(row, row.card_count);
 const hrs = Math.floor(total / 2) - Math.floor((total - row.card_count) / 2);
-const attachForm = wantsHours(row) && hrs > 0;
+const ownForm = /own form/i.test(row.hours_choice || "");
+const attachForm = wantsHours(row) && hrs > 0 && !ownForm;
 let message = "<p>Thank you for making cards for seniors! Your <b>" + row.card_count + " card" + (row.card_count === 1 ? " was" : "s were") + " approved</b> and will be added to our card gallery.</p>";
 if (wantsHours(row)) {
 message += "<p>This submission earned you <b>" + hrs + " volunteer hour" + (hrs === 1 ? "" : "s") + "</b>." + (total % 2 ? " 1 card carries over to your next submission." : "") + "</p>";
 if (attachForm) message += "<p>Your signed volunteer hours form is attached to this email.</p>";
+if (ownForm && hrs > 0) message += "<p><b>Next step:</b> since you have your own school or club form, please reply to this email with it attached (fill in your name, grade, date and type of service first). We'll sign it and send it back.</p>";
 }
 if (comment) message += "<p><b>Note from our team:</b> " + esc(sentence(comment)).replace(/\n/g, "<br>") + "</p>";
 const up = await db.from("submissions").update({
