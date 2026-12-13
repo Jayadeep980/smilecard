@@ -290,6 +290,24 @@ if (row.other_email) left.append(el("p", "meta", "Earlier email: " + row.other_e
 left.append(el("p", "meta", "Sent " + new Date(row.created_at).toLocaleString()));
 if (row.categories) left.append(el("p", "meta", "Categories: " + row.categories));
 if (row.hours_choice) left.append(el("p", "meta", "Hours: " + row.hours_choice));
+if (row.message) {
+const mb = el("div", "box", row.message);
+mb.style.marginTop = "8px"; mb.style.whiteSpace = "pre-wrap";
+left.append(el("p", "meta", "Message from sender:"), mb);
+}
+if (Array.isArray(row.files) && row.files.length) {
+const fl = el("div", "pics");
+row.files.forEach(function (f) {
+const parts = String(f).split("|");
+const url = parts.length > 1 ? parts.slice(1).join("|") : parts[0];
+if (!/^https:\/\//.test(url)) return;
+const a = document.createElement("a");
+a.href = url; a.target = "_blank"; a.rel = "noopener"; a.className = "link";
+a.textContent = "📎 " + (parts.length > 1 ? parts[0] : "Attached file");
+fl.append(a);
+});
+left.append(el("p", "meta", "Their form (open, fill out and sign, then reply in Gmail):"), fl);
+}
 left.append(el("span", "pill " + row.status, row.status));
 
 const pics = el("div", "pics");
@@ -360,7 +378,9 @@ let message = "<p>Thank you for making cards for seniors! Your <b>" + row.card_c
 if (wantsHours(row)) {
 message += "<p>This submission earned you <b>" + hrs + " volunteer hour" + (hrs === 1 ? "" : "s") + "</b>." + (total % 2 ? " 1 card carries over to your next submission." : "") + "</p>";
 if (attachForm) message += "<p>Your signed volunteer hours form is attached to this email.</p>";
-if (ownForm && hrs > 0) message += "<p><b>Next step:</b> since you have your own school or club form, please reply to this email with it attached (fill in your name, grade, date and type of service first). We'll sign it and send it back.</p>";
+const sentForm = Array.isArray(row.files) && row.files.length > 0;
+if (ownForm && hrs > 0 && sentForm) message += "<p>We received your volunteer hours form. We'll sign it and send it back to you shortly.</p>";
+if (ownForm && hrs > 0 && !sentForm) message += "<p><b>Next step:</b> since you have your own school or club form, please reply to this email with it attached (fill in your name, grade, date and type of service first). We'll sign it and send it back.</p>";
 }
 if (comment) message += "<p><b>Note from our team:</b> " + esc(sentence(comment)).replace(/\n/g, "<br>") + "</p>";
 const up = await db.from("submissions").update({
