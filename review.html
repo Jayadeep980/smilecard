@@ -404,23 +404,16 @@ if (up.error) throw up.error;
 msg.className = "msg ok";
 msg.textContent = "Approved. The email" + (attachForm ? " with the hours form" : "") + " sends within about a minute.";
 } else {
-const up = await db.from("submissions").update({ status: "rejected", comment: comment }).eq("id", row.id);
-if (up.error) throw up.error;
 const message = "<p>Thank you for making cards for seniors! We weren't able to approve this submission yet.</p>"
 + "<p><b>What to fix:</b> " + esc(sentence(comment)).replace(/\n/g, "<br>") + "</p>"
 + "<p>Feel free to update your card and send it again. We'd love to include it!</p>";
-msg.textContent = "Sending email…";
-try {
-await emailjs.send(EMAILJS_SERVICE, EMAILJS_TEMPLATE_REPLY, {
-to_email: row.email, name: row.name, subject: "About your SmileCard submission", message: message
-});
+const up = await db.from("submissions").update({
+status: "rejected", comment: comment,
+email_subject: "About your SmileCard submission", email_html: message, email_pending: true
+}).eq("id", row.id);
+if (up.error) throw up.error;
 msg.className = "msg ok";
-msg.textContent = "Rejected and emailed.";
-} catch (mailErr) {
-console.error(mailErr);
-msg.className = "msg bad";
-msg.textContent = "Saved, but the email didn't send. You may need to email " + row.email + " yourself.";
-}
+msg.textContent = "Rejected. The email sends within about a minute.";
 }
 setTimeout(load, 1500);
 } catch (err) {
