@@ -33,6 +33,7 @@ button[disabled] { opacity:.55; cursor:default; }
 .pill.pending { background:var(--warnbg); color:var(--warn); }
 .pill.approved { background:var(--okbg); color:var(--ok); }
 .pill.rejected { background:var(--badbg); color:var(--bad); }
+.pill.dismissed { background:#eceef3; color:var(--muted); }
 .pics { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
 .pics a { display:block; }
 .pics img { width:130px; height:130px; object-fit:cover; border-radius:8px; border:1px solid var(--line); background:var(--bg); }
@@ -87,7 +88,9 @@ button[disabled] { opacity:.55; cursor:default; }
 <button data-status="pending" class="on">Pending</button>
 <button data-status="approved">Approved</button>
 <button data-status="rejected">Rejected</button>
+<button data-status="dismissed">Dismissed</button>
 <button data-status="refresh" class="ghost">↻ Refresh</button>
+<button type="button" id="dismissAll" class="ghost">Dismiss all on this tab</button>
 </div>
 <div class="layout" style="margin-top:14px">
 <div id="list" style="display:flex;flex-direction:column;gap:14px"></div>
@@ -337,8 +340,10 @@ ta.placeholder = "Optional when approving. Required when rejecting (it goes to t
 const btns = el("div", "btns");
 const ok = el("button", "approve", "Approve");
 const no = el("button", "reject", "Reject");
-btns.append(ok, no);
-right.append(lab, ta, btns, msg);
+const dis = el("button", "ghost", "Dismiss");
+dis.type = "button";
+btns.append(ok, no, dis);
+right.append(lab, ta, btns, msg, el("p", "hint", "Dismiss: removes it from Pending without sending any email."));
 
 async function decide(status) {
 const comment = ta.value.trim();
@@ -394,6 +399,13 @@ msg.textContent = "Couldn't save: " + (err.message || err);
 }
 ok.addEventListener("click", function () { decide("approved"); });
 no.addEventListener("click", function () { decide("rejected"); });
+dis.addEventListener("click", async function () {
+ok.disabled = no.disabled = dis.disabled = true;
+const up = await db.from("submissions").update({ status: "dismissed", email_pending: false }).eq("id", row.id);
+if (up.error) { ok.disabled = no.disabled = dis.disabled = false; msg.className = "msg bad"; msg.textContent = up.error.message; return; }
+msg.className = "msg ok"; msg.textContent = "Dismissed. No email sent.";
+setTimeout(load, 1200);
+});
 } else {
 if (row.comment) right.append(el("p", "meta", "Your comment: " + row.comment));
 const undo = el("button", "ghost", "Move back to pending");
@@ -405,6 +417,18 @@ if (up.error) { msg.className = "msg bad"; msg.textContent = up.error.message; u
 load();
 });
 right.append(undo, msg);
+if (row.status !== "dismissed") {
+const dis2 = el("button", "ghost", "Dismiss");
+dis2.type = "button";
+dis2.style.marginTop = "8px";
+dis2.addEventListener("click", async function () {
+dis2.disabled = true;
+const up = await db.from("submissions").update({ status: "dismissed" }).eq("id", row.id);
+if (up.error) { msg.className = "msg bad"; msg.textContent = up.error.message; dis2.disabled = false; return; }
+load();
+});
+right.append(dis2);
+}
 right.append(el("p", "hint", "If you move it back within a minute of approving, the approval email is cancelled. Otherwise it can't be unsent."));
 }
 
@@ -424,8 +448,17 @@ return;
 list.replaceChildren.apply(list, res.data.map(buildCard));
 }
 
+document.getElementById("dismissAll").addEventListener("click", async function (e) {
+e.stopPropagation();
+if (currentStatus === "dismissed") { alert("These are already dismissed."); return; }
+if (!confirm("Dismiss everything on the " + currentStatus + " tab? No emails will be sent.")) return;
+const up = await db.from("submissions").update({ status: "dismissed", email_pending: false }).eq("status", currentStatus);
+if (up.error) { alert(up.error.message); return; }
+load();
+});
+
 document.getElementById("tabs").addEventListener("click", function (e) {
-const b = e.target.closest("button"); if (!b) return;
+const b = e.target.closest("button"); if (!b || b.id === "dismissAll") return;
 if (b.dataset.status !== "refresh") {
 currentStatus = b.dataset.status;
 document.querySelectorAll("#tabs button").forEach(function (x) { x.classList.toggle("on", x === b); });
