@@ -244,6 +244,19 @@ box.style.marginTop = "10px";
 box.style.whiteSpace = "pre-wrap";
 box.textContent = row.message || "(empty message)";
 left.append(box);
+if (Array.isArray(row.files) && row.files.length) {
+const fl = el("div", "pics");
+row.files.forEach(function (f) {
+const parts = String(f).split("|");
+const url = parts.length > 1 ? parts.slice(1).join("|") : parts[0];
+if (!/^https:\/\//.test(url)) return;
+const a = document.createElement("a");
+a.href = url; a.target = "_blank"; a.rel = "noopener"; a.className = "link";
+a.textContent = "📎 " + (parts.length > 1 ? parts[0] : "Attached file");
+fl.append(a);
+});
+left.append(el("p", "meta", "Their form (open, fill out and sign, then reply in Gmail):"), fl);
+}
 
 const right = el("div");
 const lab = el("label", "", "Your reply");
