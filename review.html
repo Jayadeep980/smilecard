@@ -49,6 +49,7 @@ button[disabled] { opacity:.55; cursor:default; }
 .msg.bad { color:var(--bad); }
 .empty { text-align:center; color:var(--muted); border:1px dashed var(--line); border-radius:12px; padding:28px; }
 [hidden] { display:none !important; }
+.box a { color:var(--blue); font-weight:600; }
 .layout { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:18px; align-items:start; }
 @media (max-width:1000px) { .layout { grid-template-columns:minmax(0,1fr); } .saved { order:-1; } }
 .saved { position:sticky; top:14px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:10px; max-height:calc(100vh - 28px); overflow:auto; }
@@ -73,13 +74,35 @@ button[disabled] { opacity:.55; cursor:default; }
 <!-- Login -->
 <section class="box" id="loginBox" hidden>
 <form id="loginForm">
+<h2 style="margin:0 0 4px">Sign in</h2>
 <label for="loginEmail">Email</label>
 <input type="email" id="loginEmail" required autocomplete="username">
 <label for="loginPass">Password</label>
 <input type="password" id="loginPass" required autocomplete="current-password">
 <div class="btns"><button class="primary" type="submit">Sign in</button></div>
 <p class="msg bad" id="loginMsg"></p>
+<p class="hint">New reviewer? <a href="#" id="showSignup">Request an account</a></p>
 </form>
+
+<form id="signupForm" hidden>
+<h2 style="margin:0 0 4px">Request an account</h2>
+<p class="hint">After you sign up, the SmileCard team will review your request. You can sign in once it's approved.</p>
+<label for="suName">Full name</label>
+<input type="text" id="suName" required maxlength="100" autocomplete="name">
+<label for="suEmail">Email</label>
+<input type="email" id="suEmail" required autocomplete="username">
+<label for="suPass">Password (at least 8 characters)</label>
+<input type="password" id="suPass" required minlength="8" autocomplete="new-password">
+<div class="btns"><button class="primary" type="submit">Request account</button></div>
+<p class="msg" id="signupMsg"></p>
+<p class="hint">Already have an account? <a href="#" id="showLogin">Sign in</a></p>
+</form>
+</section>
+
+<!-- Waiting for approval -->
+<section class="box" id="waitBox" hidden>
+<h2 style="margin:0 0 6px" id="waitTitle">Waiting for approval</h2>
+<p id="waitText" style="margin:0">Your account request was sent to the SmileCard team. You'll be able to use this page once they approve it.</p>
 </section>
 
 <!-- App -->
@@ -89,6 +112,7 @@ button[disabled] { opacity:.55; cursor:default; }
 <button data-status="approved">Approved</button>
 <button data-status="rejected">Rejected</button>
 <button data-status="dismissed">Dismissed</button>
+<button data-status="access" id="accessTab" hidden>Account requests</button>
 <button data-status="refresh" class="ghost">↻ Refresh</button>
 <button type="button" id="dismissAll" class="ghost">Dismiss all on this tab</button>
 </div>
@@ -462,7 +486,41 @@ card.append(left, right);
 return card;
 }
 
+async function loadAccess() {
+list.replaceChildren(el("div", "empty", "Loading…"));
+const r = await db.from("reviewers").select("*").order("created_at", { ascending: false });
+if (r.error) { list.replaceChildren(el("div", "empty", "Couldn't load: " + r.error.message)); return; }
+const rows = r.data.filter(function (x) { return x.user_id !== myUserId; });
+if (!rows.length) { list.replaceChildren(el("div", "empty", "No account requests yet.")); return; }
+list.replaceChildren.apply(list, rows.map(function (x) {
+const card = el("section", "card");
+const left = el("div");
+left.append(el("h2", "who", x.name || "(no name)"), el("p", "meta", x.email || ""),
+el("p", "meta", "Requested " + new Date(x.created_at).toLocaleString()),
+el("span", "pill " + (x.status === "approved" ? "approved" : x.status === "rejected" ? "rejected" : "pending"), x.status));
+const right = el("div");
+const btns = el("div", "btns");
+const msg = el("p", "msg", "");
+async function setStatus(st) {
+const up = await db.from("reviewers").update({ status: st }).eq("user_id", x.user_id);
+if (up.error) { msg.className = "msg bad"; msg.textContent = up.error.message; return; }
+loadAccess();
+}
+if (x.status !== "approved") { const a = el("button", "approve", "Approve"); a.type = "button"; a.addEventListener("click", function () { setStatus("approved"); }); btns.append(a); }
+if (x.status !== "rejected") {
+const n = el("button", "reject", x.status === "approved" ? "Remove access" : "Reject"); n.type = "button";
+n.addEventListener("click", function () { if (x.status !== "approved" || confirm("Remove " + (x.name || x.email) + "'s access?")) setStatus("rejected"); });
+btns.append(n);
+}
+right.append(btns, msg, el("p", "hint", "Approved reviewers can see every submission, including names and emails. Only approve people you trust."));
+card.append(left, right);
+return card;
+}));
+}
+
 async function load() {
+document.getElementById("dismissAll").hidden = currentStatus === "access";
+if (currentStatus === "access") { loadAccess(); return; }
 list.replaceChildren(el("div", "empty", "Loading…"));
 const res = await db.from("submissions").select("*").eq("status", currentStatus)
 .order("created_at", { ascending: currentStatus === "pending" });
@@ -492,6 +550,36 @@ document.querySelectorAll("#tabs button").forEach(function (x) { x.classList.tog
 load();
 });
 
+let myUserId = null;
+const waitBox = document.getElementById("waitBox");
+
+document.getElementById("showSignup").addEventListener("click", function (e) {
+e.preventDefault();
+document.getElementById("loginForm").hidden = true;
+document.getElementById("signupForm").hidden = false;
+});
+document.getElementById("showLogin").addEventListener("click", function (e) {
+e.preventDefault();
+document.getElementById("signupForm").hidden = true;
+document.getElementById("loginForm").hidden = false;
+});
+
+document.getElementById("signupForm").addEventListener("submit", async function (e) {
+e.preventDefault();
+const m = document.getElementById("signupMsg");
+m.className = "msg"; m.textContent = "Sending…";
+const name = document.getElementById("suName").value.trim();
+const r = await db.auth.signUp({
+email: document.getElementById("suEmail").value.trim(),
+password: document.getElementById("suPass").value,
+options: { data: { full_name: name }, emailRedirectTo: location.origin + location.pathname }
+});
+if (r.error) { m.className = "msg bad"; m.textContent = r.error.message; return; }
+if (r.data && r.data.session) { afterSignIn(); return; }
+m.className = "msg ok";
+m.textContent = "Almost done! Check your email and click the confirmation link. Then come back here and sign in.";
+});
+
 document.getElementById("loginForm").addEventListener("submit", async function (e) {
 e.preventDefault();
 const m = document.getElementById("loginMsg");
@@ -501,19 +589,49 @@ email: document.getElementById("loginEmail").value.trim(),
 password: document.getElementById("loginPass").value
 });
 if (r.error) { m.textContent = r.error.message; return; }
-showApp();
+afterSignIn();
 });
+
+async function afterSignIn() {
+const u = await db.auth.getUser();
+const user = u.data && u.data.user;
+if (!user) { showLogin(); return; }
+myUserId = user.id;
+let r = await db.from("reviewers").select("*").eq("user_id", user.id).maybeSingle();
+if (r.error) { showWait("Something went wrong", r.error.message); return; }
+let me = r.data;
+if (!me) {
+const name = (user.user_metadata && user.user_metadata.full_name) || "";
+const ins = await db.from("reviewers").insert({ user_id: user.id, email: user.email, name: name });
+if (ins.error) { showWait("Something went wrong", ins.error.message); return; }
+me = { status: "pending" };
+}
+if (me.status === "approved") {
+document.getElementById("accessTab").hidden = !me.is_admin;
+showApp();
+} else if (me.status === "rejected") {
+showWait("Access not approved", "Your account request wasn't approved. If you think this is a mistake, email smilecardnonprofit@gmail.com.");
+} else {
+showWait("Waiting for approval", "Your account request was sent to the SmileCard team. You'll be able to use this page once they approve it. Check back later.");
+}
+}
 
 logoutBtn.addEventListener("click", async function () {
 await db.auth.signOut();
+myUserId = null;
 showLogin();
 });
 
-function showLogin() { loginBox.hidden = false; app.hidden = true; logoutBtn.hidden = true; }
-function showApp() { loginBox.hidden = true; app.hidden = false; logoutBtn.hidden = false; load(); loadSaved(); }
+function showLogin() { loginBox.hidden = false; app.hidden = true; waitBox.hidden = true; logoutBtn.hidden = true; }
+function showWait(title, text) {
+document.getElementById("waitTitle").textContent = title;
+document.getElementById("waitText").textContent = text;
+loginBox.hidden = true; app.hidden = true; waitBox.hidden = false; logoutBtn.hidden = false;
+}
+function showApp() { loginBox.hidden = true; waitBox.hidden = true; app.hidden = false; logoutBtn.hidden = false; load(); loadSaved(); }
 
 db.auth.getSession().then(function (r) {
-if (r.data && r.data.session) showApp(); else showLogin();
+if (r.data && r.data.session) afterSignIn(); else showLogin();
 });
 </script>
 </body>
