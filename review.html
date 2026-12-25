@@ -225,6 +225,8 @@ const SUPABASE_KEY = "sb_publishable_iMxTv7i2tnx4fcTRMpUtbg_1bgAElES";
 const STAMP_WORK = "Cards for senior citizens";
 const STAMP_AGENCY = "SmileCard Nonprofit";
 const STAMP_PHONE = "415-595-6233";
+const STAMP_EMAIL = "smilecardnonprofit@gmail.com";
+const STAMP_SUPERVISOR = "Anita Jella";
 // ==============================================
 
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -1110,16 +1112,32 @@ if (key === "date") return todayText();
 if (key === "work") return STAMP_WORK;
 if (key === "agency") return STAMP_AGENCY;
 if (key === "phone") return STAMP_PHONE;
+if (key === "email") return STAMP_EMAIL;
+if (key === "supervisor") return STAMP_SUPERVISOR;
 if (key === "check") return "X";
 return "";
 }
-const STAMPS = [["hours", "Hours"], ["date", "Date"], ["work", "Type of work"], ["agency", "Agency"], ["phone", "Phone"], ["check", "X mark"], ["sig", "Signature"], ["text", "Custom text"]];
+const STAMPS = [["hours", "Hours"], ["date", "Date"], ["work", "Type of work"], ["agency", "Agency"], ["phone", "Phone"], ["email", "Email"], ["supervisor", "Supervisor name"], ["check", "X mark"], ["sig", "Signature"], ["text", "Custom text"]];
 
 function buildStampButtons() {
 const box = document.getElementById("stampBtns");
 box.replaceChildren();
-STAMPS.forEach(function (s) {
+const custom = (sg && sg.customStamps || []).map(function (c) { return ["c:" + c.text, c.text, c.id]; });
+STAMPS.concat(custom).forEach(function (s) {
 const b = el("button", "ghost stamp", s[1]); b.type = "button"; b.dataset.key = s[0];
+if (s[2]) {
+const x = el("span", "", " ✕");
+x.title = "Remove this button";
+x.style.cssText = "color:#b3261e;font-weight:700;margin-left:4px";
+x.addEventListener("click", async function (ev) {
+ev.stopPropagation();
+if (!confirm("Remove the \"" + s[1] + "\" button?")) return;
+await db.from("custom_stamps").delete().eq("id", s[2]);
+await loadCustomStamps();
+buildStampButtons();
+});
+b.append(x);
+}
 b.addEventListener("click", function () {
 if (s[0] === "sig" && !sg.sigUrl) { sgSay("Upload a signature first (button on the right).", true); return; }
 sg.armed = sg.armed === s[0] ? null : s[0];
@@ -1146,13 +1164,48 @@ document.getElementById("sigUploadBtn").addEventListener("click", function () { 
 document.getElementById("sigFile").addEventListener("change", async function (e) {
 const f = e.target.files[0]; e.target.value = "";
 if (!f) return;
+sgSay("Removing the background…");
+let png;
+try { png = await cleanSignature(f); } catch (err) { sgSay("Couldn't read that picture. Use a PNG or JPG.", true); return; }
 sgSay("Uploading signature…");
-const r = await db.storage.from("assets").upload("signature.png", f, { upsert: true, contentType: f.type });
+const r = await db.storage.from("assets").upload("signature.png", png, { upsert: true, contentType: "image/png" });
 if (r.error) { sgSay("Couldn't upload: " + r.error.message, true); return; }
 await loadSignature();
 renderItems();
-sgSay("Signature saved. Click \"Signature\", then click on the form.");
+sgSay("Signature saved with a see-through background. Click \"Signature\", then click on the form.");
 });
+
+// Makes the paper/white background see-through and trims the empty space around the signature
+async function cleanSignature(file) {
+const bmp = await createImageBitmap(file);
+const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
+const c = document.createElement("canvas"); c.width = w; c.height = h;
+const g = c.getContext("2d");
+g.drawImage(bmp, 0, 0, w, h);
+const img = g.getImageData(0, 0, w, h);
+const d = img.data;
+// estimate the paper color from the brightest pixels
+let sum = 0, n = 0;
+for (let i = 0; i < d.length; i += 16) { const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; if (l > 150) { sum += l; n++; } }
+const paper = n ? sum / n : 255;
+const ink = Math.max(0, paper - 70);
+let minX = w, minY = h, maxX = -1, maxY = -1;
+for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+const i = (y * w + x) * 4;
+const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
+let a = l >= paper - 15 ? 0 : l <= ink ? 255 : Math.round(255 * (paper - 15 - l) / (paper - 15 - ink));
+d[i + 3] = Math.min(d[i + 3], a);
+if (a > 60) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+}
+g.putImageData(img, 0, 0);
+if (maxX < 0) return await new Promise(function (res) { c.toBlob(res, "image/png"); });
+const pad = 6;
+minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad); maxX = Math.min(w - 1, maxX + pad); maxY = Math.min(h - 1, maxY + pad);
+const out = document.createElement("canvas"); out.width = maxX - minX + 1; out.height = maxY - minY + 1;
+out.getContext("2d").drawImage(c, minX, minY, out.width, out.height, 0, 0, out.width, out.height);
+return await new Promise(function (res) { out.toBlob(res, "image/png"); });
+}
 
 async function toPdfBytes(blob, name) {
 const raw = new Uint8Array(await blob.arrayBuffer());
@@ -1206,10 +1259,10 @@ const key = sg.armed;
 let item;
 if (key === "sig") item = { type: "sig", key: "sig", page: pageIdx, x: x, y: y - 0.02, w: 0.2 };
 else {
-let text = stampValue(key);
+let text = key.indexOf("c:") === 0 ? key.slice(2) : stampValue(key);
 if (key === "text") { text = prompt("Text to add:", "") || ""; if (!text) return; }
 if (key === "hours" && text === "") { text = prompt("How many hours?", "") || ""; if (!text) return; }
-item = { type: "text", key: key, page: pageIdx, x: x, y: y - 0.008, fs: 0.017, text: text };
+item = { type: "text", key: key.indexOf("c:") === 0 ? "text" : key, page: pageIdx, x: x, y: y - 0.008, fs: 0.017, text: text };
 }
 sg.items.push(item);
 sg.armed = null;
@@ -1286,6 +1339,12 @@ sg.items = sg.items.filter(function (i) { return i !== sg.sel; }); sg.sel = null
 }
 });
 
+// custom buttons (saved when you click Save layout)
+async function loadCustomStamps() {
+const r = await db.from("custom_stamps").select("*").order("created_at", { ascending: true });
+sg.customStamps = r.error ? [] : r.data;
+}
+
 // layouts
 async function loadLayouts() {
 const pick = document.getElementById("layoutPick");
@@ -1315,6 +1374,15 @@ if (!name) return;
 const items = sg.items.map(function (it) { const c = Object.assign({}, it); if (c.key === "hours") c.text = ""; return c; });
 const r = await db.from("form_layouts").upsert({ name: name.trim(), sig: sg.layoutSig, items: items }, { onConflict: "name" });
 if (r.error) { sgSay("Couldn't save layout: " + r.error.message, true); return; }
+const have = new Set((sg.customStamps || []).map(function (c) { return c.text; }));
+const fixed = new Set(STAMPS.map(function (s) { return stampValue(s[0]); }));
+const newTexts = Array.from(new Set(sg.items.filter(function (it) { return it.type === "text" && it.key === "text" && it.text && !have.has(it.text) && !fixed.has(it.text); })
+.map(function (it) { return it.text.trim(); })));
+if (newTexts.length) {
+await db.from("custom_stamps").upsert(newTexts.map(function (t) { return { text: t }; }), { onConflict: "text" });
+await loadCustomStamps();
+buildStampButtons();
+}
 await loadLayouts();
 sgSay("Layout saved. Forms that look like this one will use it automatically.");
 });
@@ -1342,7 +1410,8 @@ sg = { row: row, onDone: onDone, items: [], hours: hours, armed: null, sel: null
 buildStampButtons();
 sgPages.replaceChildren(el("div", "empty", "Loading…"));
 try { await loadPdfLibs(); } catch (e) { sgSay(e.message, true); return; }
-await Promise.all([loadSignature(), loadLayouts()]);
+await Promise.all([loadSignature(), loadLayouts(), loadCustomStamps()]);
+buildStampButtons();
 const pick = document.getElementById("formPick");
 pick.replaceChildren();
 (row.form_paths || []).forEach(function (p) { const o = el("option", "", p.split("/").pop().replace(/^\d+_/, "")); o.value = p; pick.append(o); });
