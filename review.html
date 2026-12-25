@@ -25,6 +25,8 @@ button[disabled] { opacity:.55; cursor:default; }
 .ghost { background:#fff; color:var(--ink); border-color:var(--line); }
 .tabs { display:flex; gap:8px; flex-wrap:wrap; }
 .tabs button.on { background:var(--ink); color:#fff; }
+.searchrow { margin-top:12px; }
+.searchrow input { max-width:520px; }
 .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:18px; }
 @media (max-width:760px) { .card { grid-template-columns:minmax(0,1fr); } }
 .who { font-size:19px; font-weight:700; margin:0; overflow-wrap:anywhere; }
@@ -33,17 +35,21 @@ button[disabled] { opacity:.55; cursor:default; }
 .pill.pending { background:var(--warnbg); color:var(--warn); }
 .pill.approved { background:var(--okbg); color:var(--ok); }
 .pill.rejected { background:var(--badbg); color:var(--bad); }
-.pill.dismissed { background:#eceef3; color:var(--muted); }
+.pill.dismissed, .pill.replied { background:#eceef3; color:var(--muted); }
+.by { font-size:11px; color:var(--muted); margin-left:6px; }
 .pics { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
 .pics a { display:block; }
 .pics img { width:130px; height:130px; object-fit:cover; border-radius:8px; border:1px solid var(--line); background:var(--bg); }
-.pics .link { display:inline-block; padding:8px 12px; border:1px solid var(--line); border-radius:8px; text-decoration:none; color:var(--blue); font-weight:600; }
+.link { display:inline-block; padding:8px 12px; border:1px solid var(--line); border-radius:8px; text-decoration:none; color:var(--blue); font-weight:600; background:#fff; }
 .counts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
 .count { border:1px solid var(--line); border-radius:10px; padding:8px; }
 .count b { display:block; font-size:22px; }
 .count span { font-size:12px; color:var(--muted); }
+.count input.num { font-size:22px; font-weight:700; padding:0 4px; margin:0; border:1px dashed var(--line); border-radius:6px; background:#fafbfe; width:100%; }
+.count input.num:focus { border-color:var(--blue); outline:none; background:#fff; }
+.count input.num.edited { border-color:var(--pink); color:var(--pink); }
 .hint { font-size:12px; color:var(--muted); margin:4px 0 0; }
-.btns { display:flex; gap:8px; margin-top:10px; }
+.btns { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
 .msg { font-size:14px; font-weight:600; margin:8px 0 0; min-height:1em; }
 .msg.ok { color:var(--ok); }
 .msg.bad { color:var(--bad); }
@@ -51,6 +57,8 @@ button[disabled] { opacity:.55; cursor:default; }
 [hidden] { display:none !important; }
 .box a { color:var(--blue); font-weight:600; }
 .layout { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:18px; align-items:start; }
+.layout.full { grid-template-columns:minmax(0,1fr); }
+.layout.full .saved { display:none; }
 @media (max-width:1000px) { .layout { grid-template-columns:minmax(0,1fr); } .saved { order:-1; } }
 .saved { position:sticky; top:14px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:10px; max-height:calc(100vh - 28px); overflow:auto; }
 .saved h2 { margin:0; font-size:17px; }
@@ -59,6 +67,52 @@ button[disabled] { opacity:.55; cursor:default; }
 .saved-btns { display:flex; gap:6px; flex-wrap:wrap; }
 .saved-btns button { padding:6px 10px; font-size:13px; }
 .small { font-size:13px; padding:6px 10px; }
+.dup { margin-top:10px; border:1px solid #f0c36d; background:var(--warnbg); color:var(--warn); border-radius:10px; padding:10px; font-size:13px; }
+.dup b { color:#5a3c00; }
+.dup .pair { display:flex; gap:8px; align-items:center; margin-top:6px; flex-wrap:wrap; }
+.dup img { width:70px; height:70px; object-fit:cover; border-radius:6px; border:1px solid #e6c77d; }
+.formbox { margin-top:10px; border:1px solid var(--line); border-radius:10px; padding:10px; background:#fafbfe; }
+.formbox .btns { margin-top:6px; }
+.signedok { color:var(--ok); font-weight:700; font-size:13px; }
+/* periods, tables, stats */
+.periods { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+.periods button.on { background:var(--blue); color:#fff; border-color:var(--blue); }
+.vtable { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+.vtable th, .vtable td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); font-size:14px; vertical-align:top; }
+.vtable th { background:#f8f9fc; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+.vtable tr.person { cursor:pointer; }
+.vtable tr.person:hover td { background:#f7f9ff; }
+.vtable td.num { font-variant-numeric:tabular-nums; }
+.hist { background:#fafbfe; }
+.hist ul { margin:0; padding-left:18px; }
+.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; }
+.tile { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+.tile b { display:block; font-size:28px; font-variant-numeric:tabular-nums; }
+.tile span { font-size:13px; color:var(--muted); }
+.tile .chg { font-size:12px; margin-top:2px; }
+.chg.up { color:var(--ok); } .chg.down { color:var(--bad); }
+.chart { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; margin-top:12px; }
+.bars { display:flex; align-items:flex-end; gap:4px; height:180px; border-bottom:1px solid var(--line); }
+.bar { flex:1; background:var(--blue); border-radius:4px 4px 0 0; min-height:1px; position:relative; }
+.bar:hover { background:var(--pink); }
+.barlabels { display:flex; gap:4px; margin-top:4px; }
+.barlabels span { flex:1; text-align:center; font-size:10px; color:var(--muted); overflow:hidden; white-space:nowrap; }
+/* signer */
+.modal { position:fixed; inset:0; background:rgba(20,24,40,.55); z-index:50; display:flex; padding:12px; }
+.signer { background:#fff; margin:auto; width:min(1100px,100%); height:100%; border-radius:12px; display:grid; grid-template-rows:auto 1fr auto; overflow:hidden; }
+.sg-bar { display:flex; flex-wrap:wrap; gap:6px; padding:10px; border-bottom:1px solid var(--line); align-items:center; }
+.sg-bar button, .sg-foot button { padding:6px 10px; font-size:13px; }
+.sg-bar select { width:auto; padding:6px; font-size:13px; }
+.stamp.on { background:var(--ink); color:#fff; }
+.sg-pages { overflow:auto; background:#e9ecf3; padding:14px; }
+.sg-page { position:relative; margin:0 auto 14px; box-shadow:0 1px 6px rgba(0,0,0,.2); background:#fff; }
+.sg-page canvas { display:block; width:100%; height:auto; }
+.armed .sg-page { cursor:crosshair; }
+.sg-item { position:absolute; cursor:move; color:#1a2a8c; white-space:nowrap; line-height:1; font-family:Helvetica,Arial,sans-serif; user-select:none; touch-action:none; }
+.sg-item.sel { outline:2px dashed var(--pink); outline-offset:2px; }
+.sg-item img { display:block; width:100%; pointer-events:none; }
+.sg-foot { display:flex; gap:8px; padding:10px; border-top:1px solid var(--line); justify-content:flex-end; align-items:center; flex-wrap:wrap; }
+.sg-foot .msg { margin:0 auto 0 0; }
 </style>
 </head>
 <body>
@@ -114,11 +168,16 @@ button[disabled] { opacity:.55; cursor:default; }
 <button data-status="approved">Approved</button>
 <button data-status="rejected">Rejected</button>
 <button data-status="dismissed">Dismissed</button>
+<button data-status="volunteers">Volunteers</button>
+<button data-status="stats">Stats</button>
 <button data-status="access" id="accessTab" hidden>Account requests</button>
 <button data-status="refresh" class="ghost">↻ Refresh</button>
 <button type="button" id="dismissAll" class="ghost">Dismiss all on this tab</button>
 </div>
-<div class="layout" style="margin-top:14px">
+<div class="searchrow" id="searchRow">
+<input type="search" id="search" placeholder="Search by name, email or message…" autocomplete="off">
+</div>
+<div class="layout" id="layout" style="margin-top:14px">
 <div id="list" style="display:flex;flex-direction:column;gap:14px"></div>
 <aside class="saved" id="saved">
 <h2>Saved comments</h2>
@@ -132,27 +191,115 @@ button[disabled] { opacity:.55; cursor:default; }
 </section>
 </main>
 
+<!-- Form signer -->
+<div class="modal" id="signerModal" hidden>
+<div class="signer">
+<div class="sg-bar">
+<b style="margin-right:6px">Add to form:</b>
+<span id="stampBtns" style="display:contents"></span>
+<span style="flex:1"></span>
+<select id="formPick" title="Which file"></select>
+<select id="layoutPick" title="Saved layouts"></select>
+<button class="ghost" id="saveLayout" type="button">Save layout</button>
+<button class="ghost" id="sigUploadBtn" type="button">Upload signature</button>
+<input type="file" id="sigFile" accept="image/png,image/jpeg" hidden>
+</div>
+<div class="sg-pages" id="sgPages"></div>
+<div class="sg-foot">
+<p class="msg" id="sgMsg">Click a button above, then click on the form to place it. Drag to move. Double-click text to edit.</p>
+<button class="ghost" id="sgSmaller" type="button" title="Smaller">A−</button>
+<button class="ghost" id="sgBigger" type="button" title="Bigger">A+</button>
+<button class="ghost" id="sgDelete" type="button">Delete selected</button>
+<button class="ghost" id="sgCancel" type="button">Cancel</button>
+<button class="primary" id="sgSave" type="button">Save signed form</button>
+</div>
+</div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script>
 // ===== Your settings (safe to be public) =====
 const SUPABASE_URL = "https://bhmovindfycefgkkqdbt.supabase.co";
 const SUPABASE_KEY = "sb_publishable_iMxTv7i2tnx4fcTRMpUtbg_1bgAElES";
-const EMAILJS_PUBLIC_KEY = "y6quX9XJX6w2XhbDR";
-const EMAILJS_SERVICE = "service_errwhvw";
-const EMAILJS_TEMPLATE_REPLY = "template_reply";
+// What the form stamps say (change these if you like)
+const STAMP_WORK = "Cards for senior citizens";
+const STAMP_AGENCY = "SmileCard Nonprofit";
+const STAMP_PHONE = "415-595-6233";
 // ==============================================
 
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
 
 const loginBox = document.getElementById("loginBox");
 const app = document.getElementById("app");
 const list = document.getElementById("list");
 const logoutBtn = document.getElementById("logout");
+const searchBox = document.getElementById("search");
 let currentStatus = "pending";
 let lastTa = null;
+const drafts = new Map();        // submission id -> { comment, cards, hours }
+let lastIds = "";
+const STATUS_TABS = ["pending", "approved", "rejected", "dismissed"];
 
+// ---------- helpers ----------
+function el(tag, cls, text) {
+const n = document.createElement(tag);
+if (cls) n.className = cls;
+if (text !== undefined && text !== null) n.textContent = String(text);
+return n;
+}
+function driveId(url) {
+const m = String(url || "").match(/\/d\/([A-Za-z0-9_-]+)/);
+return m ? m[1] : null;
+}
+function esc(s) {
+return String(s).replace(/[&<>"']/g, function (c) {
+return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+});
+}
+function sentence(s) {
+s = String(s || "").trim();
+if (!s) return "";
+s = s.charAt(0).toUpperCase() + s.slice(1);
+return /[.!?]$/.test(s) ? s : s + ".";
+}
+function wantsHours(row) { return !/^no/i.test(String(row.hours_choice || "").trim()); }
+function draftOf(id) { if (!drafts.has(id)) drafts.set(id, {}); return drafts.get(id); }
+function fmtDate(d) { return new Date(d).toLocaleDateString(); }
+function rowHours(r) { return (r.hours !== null && r.hours !== undefined) ? Number(r.hours) : Math.floor((r.card_count || 0) / 2); }
+function decidedStamp() { return { decided_by: myName || "", decided_at: new Date().toISOString() }; }
+function hasForms(row) { return Array.isArray(row.form_paths) && row.form_paths.length > 0; }
+
+// signed URLs for private storage files (cached)
+const urlCache = new Map();
+async function signedUrls(bucket, paths) {
+const need = paths.filter(function (p) { return p && !urlCache.has(bucket + "/" + p); });
+if (need.length) {
+const r = await db.storage.from(bucket).createSignedUrls(need, 3600);
+if (!r.error) r.data.forEach(function (x) { if (x.signedUrl) urlCache.set(bucket + "/" + x.path, x.signedUrl); });
+}
+return function (p) { return urlCache.get(bucket + "/" + p) || null; };
+}
+
+// Total approved cards for this person, not counting this submission
+async function approvedTotal(row) {
+const emails = [row.email, row.other_email]
+.map(function (e) { return String(e || "").trim().toLowerCase(); })
+.filter(function (e) { return e && e.indexOf("@") > 0; });
+let total = 0;
+const seen = new Set();
+for (const e of emails) {
+const r1 = await db.from("submissions").select("id, card_count").eq("status", "approved").ilike("email", e);
+const r2 = await db.from("submissions").select("id, card_count").eq("status", "approved").ilike("other_email", e);
+if (r1.error) throw r1.error;
+if (r2.error) throw r2.error;
+r1.data.concat(r2.data).forEach(function (x) {
+if (!seen.has(x.id) && x.id !== row.id) { seen.add(x.id); total += x.card_count || 0; }
+});
+}
+return total;
+}
+
+// ---------- saved comments ----------
 async function loadSaved() {
 const box = document.getElementById("savedList");
 const r = await db.from("saved_replies").select("*").order("created_at", { ascending: true });
@@ -171,6 +318,7 @@ lastTa = Array.from(document.querySelectorAll("#list textarea")).find(function (
 }
 if (!lastTa) { flashSaved("No comment box to fill on this tab.", true); return; }
 lastTa.value = lastTa.value.trim() ? lastTa.value.trim() + " " + item.text : item.text;
+lastTa.dispatchEvent(new Event("input"));
 lastTa.focus();
 lastTa.scrollIntoView({ behavior: "smooth", block: "center" });
 flashSaved("Added to the comment.");
@@ -190,14 +338,12 @@ wrap.append(btns);
 return wrap;
 }));
 }
-
 function flashSaved(text, bad) {
 const m = document.getElementById("savedMsg");
 m.className = "msg " + (bad ? "bad" : "ok");
 m.textContent = text;
 setTimeout(function () { if (m.textContent === text) m.textContent = ""; }, 2500);
 }
-
 document.getElementById("addSaved").addEventListener("click", async function () {
 const t = document.getElementById("newSaved");
 const text = t.value.trim();
@@ -209,119 +355,261 @@ flashSaved("Saved!");
 loadSaved();
 });
 
-function el(tag, cls, text) {
-const n = document.createElement(tag);
-if (cls) n.className = cls;
-if (text !== undefined && text !== null) n.textContent = String(text);
-return n;
-}
+// ---------- duplicate detection ----------
+const dupSlots = new Map();   // id -> { slot, row }
+let hashIndex = null;          // [{ id, name, created_at, status, hashes, thumbs }]
+let hashIndexAt = 0;
 
-function driveId(url) {
-const m = String(url || "").match(/\/d\/([A-Za-z0-9_-]+)/);
-return m ? m[1] : null;
+function bits(n) { let c = 0; while (n) { c += n & 1; n >>= 1; } return c; }
+function hamming(a, b) {
+if (!a || !b || a.length !== b.length) return 99;
+let d = 0;
+for (let i = 0; i < a.length; i++) d += bits(parseInt(a[i], 16) ^ parseInt(b[i], 16));
+return d;
 }
-
-function esc(s) {
-return String(s).replace(/[&<>"']/g, function (c) {
-return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+function usefulHash(h) {
+if (!h) return false;
+let ones = 0;
+for (let i = 0; i < h.length; i++) ones += bits(parseInt(h[i], 16));
+return ones > 6 && ones < 58;
+}
+async function dHash(blob) {
+const bmp = await createImageBitmap(blob);
+const c = document.createElement("canvas"); c.width = 9; c.height = 8;
+const g = c.getContext("2d");
+g.drawImage(bmp, 0, 0, 9, 8);
+const d = g.getImageData(0, 0, 9, 8).data;
+let hex = "";
+for (let y = 0; y < 8; y++) {
+let nib = 0, out = "";
+for (let x = 0; x < 8; x++) {
+const i = (y * 9 + x) * 4, j = (y * 9 + x + 1) * 4;
+const a = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
+const b = d[j] * 0.3 + d[j + 1] * 0.59 + d[j + 2] * 0.11;
+nib = (nib << 1) | (a > b ? 1 : 0);
+if (x % 4 === 3) { out += nib.toString(16); nib = 0; }
+}
+hex += out;
+}
+return hex;
+}
+async function hashRow(row) {
+if (!Array.isArray(row.thumbs) || !row.thumbs.length || Array.isArray(row.hashes)) return null;
+const out = [];
+for (const p of row.thumbs) {
+if (!p) { out.push(""); continue; }
+try {
+const r = await db.storage.from("thumbs").download(p);
+out.push(r.error ? "" : await dHash(r.data));
+} catch (e) { out.push(""); }
+}
+const up = await db.from("submissions").update({ hashes: out }).eq("id", row.id);
+if (!up.error) row.hashes = out;
+return out;
+}
+async function loadHashIndex(force) {
+if (hashIndex && !force && Date.now() - hashIndexAt < 60000) return hashIndex;
+const r = await db.from("submissions").select("id,name,created_at,status,hashes,thumbs")
+.eq("kind", "submission").not("hashes", "is", null).order("created_at", { ascending: false }).limit(5000);
+hashIndex = r.error ? [] : r.data;
+hashIndexAt = Date.now();
+return hashIndex;
+}
+// quietly hash older submissions so new ones can be compared against them
+let bgHashing = false;
+async function backgroundHash() {
+if (bgHashing) return;
+bgHashing = true;
+try {
+const r = await db.from("submissions").select("id,thumbs,hashes")
+.eq("kind", "submission").eq("thumbs_done", true).is("hashes", null).limit(25);
+if (!r.error) for (const row of r.data) await hashRow(row);
+} finally { bgHashing = false; }
+}
+async function checkDuplicates(rows) {
+const mine = rows.filter(function (r) { return r.kind !== "message" && Array.isArray(r.thumbs) && r.thumbs.length; });
+for (const r of mine) if (!Array.isArray(r.hashes)) await hashRow(r);
+const index = await loadHashIndex(true);
+const thumbPaths = [];
+const results = [];
+mine.forEach(function (row) {
+const hits = [];
+(row.hashes || []).forEach(function (h, i) {
+if (!usefulHash(h)) return;
+(row.hashes || []).forEach(function (h2, j) {
+if (j > i && usefulHash(h2) && hamming(h, h2) <= 5) hits.push({ i: i, other: row, j: j, same: true });
+});
+index.forEach(function (o) {
+if (o.id === row.id || !Array.isArray(o.hashes)) return;
+o.hashes.forEach(function (oh, j) {
+if (usefulHash(oh) && hamming(h, oh) <= 6) hits.push({ i: i, other: o, j: j });
+});
+});
+});
+if (hits.length) {
+hits.slice(0, 4).forEach(function (x) {
+if (row.thumbs[x.i]) thumbPaths.push(row.thumbs[x.i]);
+if (x.other.thumbs && x.other.thumbs[x.j]) thumbPaths.push(x.other.thumbs[x.j]);
+});
+results.push({ row: row, hits: hits });
+}
+});
+const url = await signedUrls("thumbs", thumbPaths);
+results.forEach(function (res) {
+const s = dupSlots.get(res.row.id);
+if (!s) return;
+const box = el("div", "dup");
+box.append(el("b", "", "⚠ Possible duplicate (" + res.hits.length + ")"));
+res.hits.slice(0, 4).forEach(function (x) {
+const pair = el("div", "pair");
+const a = document.createElement("img"); a.src = url(res.row.thumbs[x.i]) || ""; a.alt = "This photo";
+const b = document.createElement("img"); b.src = (x.other.thumbs && url(x.other.thumbs[x.j])) || ""; b.alt = "Earlier photo";
+const txt = x.same
+? "Photo " + (x.i + 1) + " and photo " + (x.j + 1) + " in this submission look the same."
+: "Photo " + (x.i + 1) + " looks like a photo from " + (x.other.name || "someone") + " on " + fmtDate(x.other.created_at) + " (" + x.other.status + ").";
+pair.append(a, b, el("span", "", txt));
+box.append(pair);
+});
+box.append(el("p", "hint", "Compare the photos, then decide. A different angle or lighting can still slip through."));
+s.slot.replaceChildren(box);
 });
 }
 
-function sentence(s) {
-s = String(s || "").trim();
-if (!s) return "";
-s = s.charAt(0).toUpperCase() + s.slice(1);
-return /[.!?]$/.test(s) ? s : s + ".";
+// ---------- shared card pieces ----------
+function decidedLine(row) {
+const wrap = el("div");
+wrap.append(el("span", "pill " + row.status, row.status));
+if (row.decided_by && row.status !== "pending") {
+wrap.append(el("span", "by", "by " + row.decided_by + (row.decided_at ? " · " + fmtDate(row.decided_at) : "")));
 }
-
-function wantsHours(row) {
-return !/^no/i.test(String(row.hours_choice || "").trim());
+return wrap;
 }
-
-// Total approved cards for this person (matches main email and "earlier email")
-async function approvedTotal(row, extraCards) {
-const emails = [row.email, row.other_email]
-.map(function (e) { return String(e || "").trim().toLowerCase(); })
-.filter(function (e) { return e && e.indexOf("@") > 0; });
-let total = extraCards || 0;
-const seen = new Set();
-for (const e of emails) {
-const r1 = await db.from("submissions").select("id, card_count").eq("status", "approved").ilike("email", e);
-const r2 = await db.from("submissions").select("id, card_count").eq("status", "approved").ilike("other_email", e);
-if (r1.error) throw r1.error;
-if (r2.error) throw r2.error;
-r1.data.concat(r2.data).forEach(function (x) {
-if (!seen.has(x.id) && x.id !== row.id) { seen.add(x.id); total += x.card_count || 0; }
+function photoStrip(row, url) {
+const pics = el("div", "pics");
+(row.photos || []).forEach(function (link, i) {
+const thumb = Array.isArray(row.thumbs) && row.thumbs[i] ? url(row.thumbs[i]) : null;
+const id = driveId(link);
+const a = document.createElement("a");
+a.href = thumb || link; a.target = "_blank"; a.rel = "noopener";
+const src = thumb || (id ? "https://drive.google.com/thumbnail?id=" + encodeURIComponent(id) + "&sz=w400" : null);
+if (src) {
+const img = document.createElement("img");
+img.src = src; img.alt = "Card photo " + (i + 1); img.loading = "lazy";
+img.onerror = function () { a.replaceChildren(document.createTextNode("Photo " + (i + 1))); a.className = "link"; a.href = link; };
+a.append(img);
+} else { a.className = "link"; a.textContent = "Photo " + (i + 1); }
+pics.append(a);
 });
+if (!pics.children.length) pics.append(el("p", "meta", "No photos attached."));
+return pics;
 }
-return total;
+function formBox(row, onSigned, getHours) {
+if (!hasForms(row) && !(Array.isArray(row.files) && row.files.length)) return null;
+const box = el("div", "formbox");
+box.append(el("b", "", "📄 They sent a volunteer hours form"));
+const links = el("div", "pics");
+(row.files || []).forEach(function (f) {
+const parts = String(f).split("|");
+const u = parts.length > 1 ? parts.slice(1).join("|") : parts[0];
+if (!/^https:\/\//.test(u)) return;
+const a = document.createElement("a");
+a.href = u; a.target = "_blank"; a.rel = "noopener"; a.className = "link";
+a.textContent = "📎 " + (parts.length > 1 ? parts[0] : "Attached file");
+links.append(a);
+});
+if (links.children.length) box.append(links);
+const status = el("p", "signedok", "");
+if (row.signed_form_path) status.textContent = "✓ Signed form ready. It will be attached to the email.";
+box.append(status);
+const btns = el("div", "btns");
+if (hasForms(row)) {
+const sign = el("button", "primary small", row.signed_form_path ? "✍ Re-sign form" : "✍ Sign form"); sign.type = "button";
+sign.addEventListener("click", async function () { openSigner(row, await getHours(), onSigned); });
+btns.append(sign);
+} else {
+btns.append(el("span", "hint", "This form came in before form signing was added. Sign it in Preview or Sejda, then reply in Gmail."));
+}
+if (row.signed_form_path) {
+const prev = el("button", "ghost small", "Preview signed form"); prev.type = "button";
+prev.addEventListener("click", async function () {
+const r = await db.storage.from("signed").createSignedUrl(row.signed_form_path, 600);
+if (!r.error) window.open(r.data.signedUrl, "_blank", "noopener");
+});
+btns.append(prev);
+}
+box.append(btns);
+return box;
 }
 
-function buildMessageCard(row) {
+// ---------- reply cards ----------
+function buildMessageCard(row, url) {
 const card = el("section", "card");
 const left = el("div");
 left.append(el("h2", "who", row.name || "Unknown"));
 left.append(el("p", "meta", row.email || ""));
-left.append(el("p", "meta", "Replied " + new Date(row.created_at).toLocaleString()));
+left.append(el("p", "meta", "Sent " + new Date(row.created_at).toLocaleString()));
 if (row.categories) left.append(el("p", "meta", row.categories));
-left.append(el("span", "pill pending", "Reply from sender"));
+const tag = el("div");
+tag.append(el("span", "pill pending", hasForms(row) ? "Sent a form" : "Reply from sender"));
+if (row.decided_by && row.status !== "pending") tag.append(el("span", "by", "by " + row.decided_by));
+left.append(tag);
 const box = el("div", "box");
-box.style.marginTop = "10px";
-box.style.whiteSpace = "pre-wrap";
+box.style.marginTop = "10px"; box.style.whiteSpace = "pre-wrap";
 box.textContent = row.message || "(empty message)";
 left.append(box);
-if (Array.isArray(row.files) && row.files.length) {
-const fl = el("div", "pics");
-row.files.forEach(function (f) {
-const parts = String(f).split("|");
-const url = parts.length > 1 ? parts.slice(1).join("|") : parts[0];
-if (!/^https:\/\//.test(url)) return;
-const a = document.createElement("a");
-a.href = url; a.target = "_blank"; a.rel = "noopener"; a.className = "link";
-a.textContent = "📎 " + (parts.length > 1 ? parts[0] : "Attached file");
-fl.append(a);
+const fb = formBox(row, function () { load(); }, async function () {
+const r = await db.from("submissions").select("hours,card_count").eq("status", "approved").ilike("email", row.email || "").order("decided_at", { ascending: false }).limit(1);
+return r.data && r.data[0] ? rowHours(r.data[0]) : "";
 });
-left.append(el("p", "meta", "Their form (open, fill out and sign, then reply in Gmail):"), fl);
-}
+if (fb) left.append(fb);
 
 const right = el("div");
+const d = draftOf(row.id);
 const lab = el("label", "", "Your reply");
 const ta = document.createElement("textarea");
+ta.value = d.comment || "";
 ta.addEventListener("focus", function () { lastTa = ta; });
-ta.placeholder = "Type your full reply. It's sent in the same email thread, with your SmileCard signature.";
+ta.addEventListener("input", function () { d.comment = ta.value; });
+ta.placeholder = row.signed_form_path
+? "Optional. If empty, they get: \"Here is your signed volunteer hours form.\""
+: "Type your full reply. It's sent in the same email thread, with your SmileCard signature.";
 const btns = el("div", "btns");
 const ok = el("button", "approve", "Send reply");
 const no = el("button", "reject", "Dismiss");
 btns.append(ok, no);
 const msg = el("p", "msg", "");
-right.append(lab, ta, btns, msg, el("p", "hint", "Dismiss: nothing is sent."));
+right.append(lab, ta, btns, msg, el("p", "hint", "Dismiss: nothing is sent." + (row.signed_form_path ? " Send reply attaches the signed form." : "")));
 
 async function act(send) {
-const text = ta.value.trim();
+let text = ta.value.trim();
+if (send && !text && row.signed_form_path) text = "Here is your signed volunteer hours form. Thank you for making cards for seniors!";
 if (send && !text) { msg.className = "msg bad"; msg.textContent = "Type a reply first."; ta.focus(); return; }
+if (send && hasForms(row) && !row.signed_form_path && !confirm("Their form isn't signed yet. Send the reply without it?")) return;
 ok.disabled = no.disabled = true;
-const html = text.split(/\n\s*\n/).map(function (para) { return "<p>" + esc(para).replace(/\n/g, "<br>") + "</p>"; }).join("");
-const fields = send
+const html = text.split(/\n\s*\n/).map(function (p) { return "<p>" + esc(p).replace(/\n/g, "<br>") + "</p>"; }).join("");
+const fields = Object.assign(send
 ? { status: "replied", comment: text, reply_html: html, reply_pending: true }
-: { status: "dismissed" };
+: { status: "dismissed" }, decidedStamp());
 const up = await db.from("submissions").update(fields).eq("id", row.id);
 if (up.error) { ok.disabled = no.disabled = false; msg.className = "msg bad"; msg.textContent = up.error.message; return; }
+drafts.delete(row.id);
 msg.className = "msg ok";
-msg.textContent = send ? "Reply sends within about a minute." : "Dismissed.";
-setTimeout(load, 1500);
+msg.textContent = send ? "Reply sends within about 5 minutes." : "Dismissed.";
+setTimeout(load, 1200);
 }
 ok.addEventListener("click", function () { act(true); });
 no.addEventListener("click", function () { act(false); });
-
 card.append(left, right);
 return card;
 }
 
-function buildCard(row) {
-if (row.kind === "message") return buildMessageCard(row);
+// ---------- submission cards ----------
+function buildCard(row, url) {
+if (row.kind === "message") return buildMessageCard(row, url);
 const card = el("section", "card");
+const isPending = row.status === "pending";
+const d = draftOf(row.id);
 
-// Left: who + photos
 const left = el("div");
 left.append(el("h2", "who", row.name || "Unknown"));
 left.append(el("p", "meta", row.email || ""));
@@ -334,166 +622,180 @@ const mb = el("div", "box", row.message);
 mb.style.marginTop = "8px"; mb.style.whiteSpace = "pre-wrap";
 left.append(el("p", "meta", "Message from sender:"), mb);
 }
-if (Array.isArray(row.files) && row.files.length) {
-const fl = el("div", "pics");
-row.files.forEach(function (f) {
-const parts = String(f).split("|");
-const url = parts.length > 1 ? parts.slice(1).join("|") : parts[0];
-if (!/^https:\/\//.test(url)) return;
-const a = document.createElement("a");
-a.href = url; a.target = "_blank"; a.rel = "noopener"; a.className = "link";
-a.textContent = "📎 " + (parts.length > 1 ? parts[0] : "Attached file");
-fl.append(a);
-});
-left.append(el("p", "meta", "Their form (open, fill out and sign, then reply in Gmail):"), fl);
-}
-left.append(el("span", "pill " + row.status, row.status));
+left.append(decidedLine(row));
+left.append(photoStrip(row, url));
+left.append(el("p", "hint", "Tap a photo to see it bigger."));
+const dupSlot = el("div");
+left.append(dupSlot);
+dupSlots.set(row.id, { slot: dupSlot, row: row });
 
-const pics = el("div", "pics");
-(row.photos || []).forEach(function (url, i) {
-const id = driveId(url);
-const a = document.createElement("a");
-a.href = url; a.target = "_blank"; a.rel = "noopener";
-if (id) {
-const img = document.createElement("img");
-img.src = "https://drive.google.com/thumbnail?id=" + encodeURIComponent(id) + "&sz=w400";
-img.alt = "Card photo " + (i + 1);
-img.loading = "lazy";
-img.onerror = function () { a.replaceChildren(document.createTextNode("Photo " + (i + 1))); a.className = "link"; };
-a.append(img);
-} else {
-a.className = "link"; a.textContent = "Photo " + (i + 1);
-}
-pics.append(a);
-});
-if (!pics.children.length) pics.append(el("p", "meta", "No photos attached."));
-left.append(pics);
-left.append(el("p", "hint", "Tap a photo to open it in Google Drive."));
-
-// Right: counts + decision
+// numbers
 const right = el("div");
 const counts = el("div", "counts");
-const cClaimed = el("div", "count"); cClaimed.append(el("b", "", row.card_count), el("span", "", "Cards sent"));
-const cTotal = el("div", "count"); const totalB = el("b", "", "…"); cTotal.append(totalB, el("span", "", row.status === "approved" ? "Total cards" : "All cards if approved"));
-const cHours = el("div", "count"); const hoursB = el("b", "", "…"); cHours.append(hoursB, el("span", "", "Hours for this"));
-counts.append(cClaimed, cTotal, cHours);
+const cCards = el("div", "count");
+const cTotal = el("div", "count");
+const cHours = el("div", "count");
+const totalB = el("b", "", "…");
+let cardsIn = null, hoursIn = null;
+if (isPending) {
+cardsIn = document.createElement("input"); cardsIn.type = "number"; cardsIn.min = "0"; cardsIn.className = "num";
+cardsIn.value = d.cards != null ? d.cards : (row.card_count || 0);
+hoursIn = document.createElement("input"); hoursIn.type = "number"; hoursIn.min = "0"; hoursIn.step = "0.5"; hoursIn.className = "num";
+cCards.append(cardsIn, el("span", "", "Cards sent"));
+cHours.append(hoursIn, el("span", "", "Hours for this"));
+} else {
+cCards.append(el("b", "", row.card_count), el("span", "", "Cards sent"));
+cHours.append(el("b", "", rowHours(row)), el("span", "", "Hours for this"));
+}
+cTotal.append(totalB, el("span", "", isPending ? "All cards if approved" : "Total cards"));
+counts.append(cCards, cTotal, cHours);
 right.append(counts);
 const carry = el("p", "hint", "");
 right.append(carry);
 
-approvedTotal(row, row.status === "approved" ? row.card_count : row.card_count).then(function (t) {
-totalB.textContent = t;
-hoursB.textContent = Math.floor(t / 2) - Math.floor((t - row.card_count) / 2);
-carry.textContent = (t % 2 ? "1 card carries over to their next submission. " : "") + "Max 5 hours signed per week.";
-}).catch(function () { totalB.textContent = "?"; hoursB.textContent = "?"; });
+let prev = null;
+function defaultHours(cards) {
+if (!wantsHours(row)) return 0;
+return Math.floor((prev + cards) / 2) - Math.floor(prev / 2);
+}
+function refreshNumbers() {
+if (prev === null) return;
+const cards = isPending ? Math.max(0, parseInt(cardsIn.value, 10) || 0) : (row.card_count || 0);
+const total = prev + cards;
+totalB.textContent = total;
+if (isPending) {
+if (d.hours == null) { hoursIn.value = defaultHours(cards); hoursIn.classList.remove("edited"); }
+else hoursIn.classList.add("edited");
+cardsIn.classList.toggle("edited", cards !== (row.card_count || 0));
+}
+carry.textContent = (total % 2 ? "1 card carries over. " : "") + (isPending ? "Click a number to change it. " : "") + "Max 5 hours signed per week.";
+}
+if (isPending) {
+cardsIn.addEventListener("input", function () { d.cards = cardsIn.value; refreshNumbers(); });
+hoursIn.addEventListener("input", function () { d.hours = hoursIn.value === "" ? null : hoursIn.value; refreshNumbers(); });
+if (d.hours != null) hoursIn.value = d.hours;
+}
+approvedTotal(row).then(function (t) { prev = t; refreshNumbers(); })
+.catch(function () { totalB.textContent = "?"; });
+
+const fb = formBox(row, function () { load(); }, async function () {
+return hoursIn ? hoursIn.value : rowHours(row);
+});
+if (fb) right.append(fb);
 
 const msg = el("p", "msg", "");
 
-if (row.status === "pending") {
+if (isPending) {
 const lab = el("label", "", "Your comment");
 const ta = document.createElement("textarea");
+ta.value = d.comment || "";
 ta.addEventListener("focus", function () { lastTa = ta; });
+ta.addEventListener("input", function () { d.comment = ta.value; });
 ta.placeholder = "Optional when approving. Required when rejecting (it goes to the sender).";
 const btns = el("div", "btns");
 const ok = el("button", "approve", "Approve");
 const no = el("button", "reject", "Reject");
-const dis = el("button", "ghost", "Dismiss");
-dis.type = "button";
+const dis = el("button", "ghost", "Dismiss"); dis.type = "button";
 btns.append(ok, no, dis);
 right.append(lab, ta, btns, msg, el("p", "hint", "Dismiss: removes it from Pending without sending any email."));
 
 async function decide(status) {
 const comment = ta.value.trim();
 if (status === "rejected" && !comment) { msg.className = "msg bad"; msg.textContent = "Add a comment so the sender knows what to fix."; ta.focus(); return; }
-ok.disabled = no.disabled = true;
+if (prev === null) { msg.className = "msg bad"; msg.textContent = "Still loading their totals. Try again in a second."; return; }
+const cards = Math.max(0, parseInt(cardsIn.value, 10) || 0);
+const hrs = Math.max(0, Number(hoursIn.value) || 0);
+if (status === "approved" && hasForms(row) && !row.signed_form_path &&
+!confirm("They sent a form that isn't signed yet. Approve without it? (You can sign it first with \"Sign form\".)")) return;
+ok.disabled = no.disabled = dis.disabled = true;
 msg.className = "msg"; msg.textContent = "Saving…";
 try {
 if (status === "approved") {
-const total = await approvedTotal(row, row.card_count);
-const hrs = Math.floor(total / 2) - Math.floor((total - row.card_count) / 2);
-const ownForm = /own form/i.test(row.hours_choice || "");
-const attachForm = wantsHours(row) && hrs > 0 && !ownForm;
-let message = "<p>Thank you for making cards for seniors! Your <b>" + row.card_count + " card" + (row.card_count === 1 ? " was" : "s were") + " approved</b> and will be added to our card gallery.</p>";
+const total = prev + cards;
+const ownForm = /own form/i.test(row.hours_choice || "") || hasForms(row);
+const signed = !!row.signed_form_path;
+const attachForm = wantsHours(row) && hrs > 0 && (signed || !ownForm);
+let message = "<p>Thank you for making cards for seniors! Your <b>" + cards + " card" + (cards === 1 ? " was" : "s were") + " approved</b>.</p>";
 if (wantsHours(row)) {
 message += "<p>This submission earned you <b>" + hrs + " volunteer hour" + (hrs === 1 ? "" : "s") + "</b>." + (total % 2 ? " 1 card carries over to your next submission." : "") + "</p>";
 if (attachForm) message += "<p>Your signed volunteer hours form is attached to this email.</p>";
-const sentForm = Array.isArray(row.files) && row.files.length > 0;
-if (ownForm && hrs > 0 && sentForm) message += "<p>We received your volunteer hours form. We'll sign it and send it back to you shortly.</p>";
-if (ownForm && hrs > 0 && !sentForm) message += "<p><b>Next step:</b> since you have your own school or club form, please reply to this email with it attached (fill in your name, grade, date and type of service first). We'll sign it and send it back.</p>";
+else if (ownForm && hrs > 0 && hasForms(row)) message += "<p>We received your volunteer hours form. We'll sign it and send it back to you shortly.</p>";
+else if (ownForm && hrs > 0) message += "<p><b>Next step:</b> since you have your own school or club form, please reply to this email with it attached (fill in your name, grade, date and type of service first). We'll sign it and send it back.</p>";
 }
 if (comment) message += "<p><b>Note from our team:</b> " + esc(sentence(comment)).replace(/\n/g, "<br>") + "</p>";
-const up = await db.from("submissions").update({
-status: "approved", comment: comment || null,
+const up = await db.from("submissions").update(Object.assign({
+status: "approved", comment: comment || null, card_count: cards, hours: hrs,
 email_subject: "Your SmileCards were approved!", email_html: message, email_pending: true
-}).eq("id", row.id);
+}, decidedStamp())).eq("id", row.id);
 if (up.error) throw up.error;
 msg.className = "msg ok";
-msg.textContent = "Approved. The email" + (attachForm ? " with the hours form" : "") + " sends within about a minute.";
-} else {
+msg.textContent = "Approved. The email" + (attachForm ? " with the hours form" : "") + " sends within about 5 minutes.";
+} else if (status === "rejected") {
 const message = "<p>Thank you for making cards for seniors! We weren't able to approve this submission yet.</p>"
 + "<p><b>What to fix:</b> " + esc(sentence(comment)).replace(/\n/g, "<br>") + "</p>"
 + "<p>Feel free to update your card and send it again. We'd love to include it!</p>";
-const up = await db.from("submissions").update({
+const up = await db.from("submissions").update(Object.assign({
 status: "rejected", comment: comment,
 email_subject: "About your SmileCard submission", email_html: message, email_pending: true
-}).eq("id", row.id);
+}, decidedStamp())).eq("id", row.id);
 if (up.error) throw up.error;
 msg.className = "msg ok";
-msg.textContent = "Rejected. The email sends within about a minute.";
+msg.textContent = "Rejected. The email sends within about 5 minutes.";
+} else {
+const up = await db.from("submissions").update(Object.assign({ status: "dismissed", email_pending: false }, decidedStamp())).eq("id", row.id);
+if (up.error) throw up.error;
+msg.className = "msg ok"; msg.textContent = "Dismissed. No email sent.";
 }
-setTimeout(load, 1500);
+drafts.delete(row.id);
+setTimeout(load, 1200);
 } catch (err) {
 console.error(err);
-ok.disabled = no.disabled = false;
+ok.disabled = no.disabled = dis.disabled = false;
 msg.className = "msg bad";
 msg.textContent = "Couldn't save: " + (err.message || err);
 }
 }
 ok.addEventListener("click", function () { decide("approved"); });
 no.addEventListener("click", function () { decide("rejected"); });
-dis.addEventListener("click", async function () {
-ok.disabled = no.disabled = dis.disabled = true;
-const up = await db.from("submissions").update({ status: "dismissed", email_pending: false }).eq("id", row.id);
-if (up.error) { ok.disabled = no.disabled = dis.disabled = false; msg.className = "msg bad"; msg.textContent = up.error.message; return; }
-msg.className = "msg ok"; msg.textContent = "Dismissed. No email sent.";
-setTimeout(load, 1200);
-});
+dis.addEventListener("click", function () { decide("dismissed"); });
 } else {
-if (row.comment) right.append(el("p", "meta", "Your comment: " + row.comment));
+if (row.comment) right.append(el("p", "meta", "Comment: " + row.comment));
+const btns = el("div", "btns");
 const undo = el("button", "ghost", "Move back to pending");
-undo.style.marginTop = "10px";
 undo.addEventListener("click", async function () {
 undo.disabled = true;
-const up = await db.from("submissions").update({ status: "pending", comment: null, email_pending: false }).eq("id", row.id);
+const up = await db.from("submissions").update({ status: "pending", comment: null, email_pending: false, decided_by: null, decided_at: null }).eq("id", row.id);
 if (up.error) { msg.className = "msg bad"; msg.textContent = up.error.message; undo.disabled = false; return; }
 load();
 });
-right.append(undo, msg);
+btns.append(undo);
 if (row.status !== "dismissed") {
 const dis2 = el("button", "ghost", "Dismiss");
-dis2.type = "button";
-dis2.style.marginTop = "8px";
 dis2.addEventListener("click", async function () {
 dis2.disabled = true;
-const up = await db.from("submissions").update({ status: "dismissed" }).eq("id", row.id);
+const up = await db.from("submissions").update(Object.assign({ status: "dismissed", email_pending: false }, decidedStamp())).eq("id", row.id);
 if (up.error) { msg.className = "msg bad"; msg.textContent = up.error.message; dis2.disabled = false; return; }
 load();
 });
-right.append(dis2);
+btns.append(dis2);
 }
-right.append(el("p", "hint", "If you move it back within a minute of approving, the approval email is cancelled. Otherwise it can't be unsent."));
+right.append(btns, msg, el("p", "hint", "Moving it back within a few minutes of deciding cancels the email. After that it can't be unsent."));
 }
-
 card.append(left, right);
 return card;
 }
 
+// ---------- account requests ----------
 async function loadAccess() {
 list.replaceChildren(el("div", "empty", "Loading…"));
-const r = await db.from("reviewers").select("*").order("created_at", { ascending: false });
+let q = db.from("reviewers").select("*").order("created_at", { ascending: false });
+const term = cleanSearch();
+if (term) q = q.or("name.ilike.*" + term + "*,email.ilike.*" + term + "*");
+const r = await q;
 if (r.error) { list.replaceChildren(el("div", "empty", "Couldn't load: " + r.error.message)); return; }
 const rows = r.data.filter(function (x) { return x.user_id !== myUserId; });
-if (!rows.length) { list.replaceChildren(el("div", "empty", "No account requests yet.")); return; }
+lastIds = "access:" + rows.map(function (x) { return x.user_id + x.status; }).join(",");
+if (!rows.length) { list.replaceChildren(el("div", "empty", term ? "No matches." : "No account requests yet.")); return; }
 list.replaceChildren.apply(list, rows.map(function (x) {
 const card = el("section", "card");
 const left = el("div");
@@ -520,25 +822,254 @@ return card;
 }));
 }
 
-async function load() {
-document.getElementById("dismissAll").hidden = currentStatus === "access";
-if (currentStatus === "access") { loadAccess(); return; }
+// ---------- periods ----------
+function periodStart(p, now) {
+now = now || new Date();
+const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+if (p === "day") return d;
+if (p === "week") { d.setDate(d.getDate() - d.getDay()); return d; }
+if (p === "month") return new Date(now.getFullYear(), now.getMonth(), 1);
+if (p === "year") return new Date(now.getFullYear(), 0, 1);
+return new Date(0);
+}
+function previousRange(p) {
+const start = periodStart(p);
+let prevStart;
+if (p === "day") { prevStart = new Date(start); prevStart.setDate(prevStart.getDate() - 1); }
+else if (p === "week") { prevStart = new Date(start); prevStart.setDate(prevStart.getDate() - 7); }
+else if (p === "month") prevStart = new Date(start.getFullYear(), start.getMonth() - 1, 1);
+else prevStart = new Date(start.getFullYear() - 1, 0, 1);
+return [prevStart, start];
+}
+function periodButtons(options, current, onPick) {
+const wrap = el("div", "periods");
+options.forEach(function (o) {
+const b = el("button", "ghost small" + (o[0] === current ? " on" : ""), o[1]); b.type = "button";
+b.addEventListener("click", function () { onPick(o[0]); });
+wrap.append(b);
+});
+return wrap;
+}
+function whenOf(r) { return new Date(r.decided_at || r.created_at); }
+
+// ---------- volunteers tab ----------
+let volPeriod = "month";
+let volCache = null;
+async function loadVolunteers() {
 list.replaceChildren(el("div", "empty", "Loading…"));
-const res = await db.from("submissions").select("*").eq("status", currentStatus)
-.order("created_at", { ascending: currentStatus === "pending" });
-if (res.error) { list.replaceChildren(el("div", "empty", "Couldn't load: " + res.error.message)); return; }
-if (!res.data.length) {
-list.replaceChildren(el("div", "empty", currentStatus === "pending" ? "All caught up. New submissions will show up here." : "Nothing here yet."));
+const r = await db.from("submissions").select("id,name,email,card_count,hours,created_at,decided_at,decided_by")
+.eq("status", "approved").eq("kind", "submission").order("created_at", { ascending: false }).limit(10000);
+if (r.error) { list.replaceChildren(el("div", "empty", "Couldn't load: " + r.error.message)); return; }
+volCache = r.data;
+renderVolunteers();
+}
+function renderVolunteers() {
+const start = periodStart(volPeriod);
+const people = new Map();
+volCache.forEach(function (x) {
+const key = String(x.email || "").toLowerCase().trim() || ("?" + x.name);
+if (!people.has(key)) people.set(key, { name: x.name, email: x.email, all: [], subs: 0, cards: 0, hours: 0, last: null });
+const p = people.get(key);
+p.all.push(x);
+if (whenOf(x) >= start) {
+p.subs++; p.cards += x.card_count || 0; p.hours += rowHours(x);
+if (!p.last || whenOf(x) > p.last) p.last = whenOf(x);
+}
+});
+const rows = Array.from(people.values()).filter(function (p) { return p.subs > 0; })
+.sort(function (a, b) { return b.hours - a.hours || b.cards - a.cards; });
+const totals = rows.reduce(function (t, p) { t.cards += p.cards; t.hours += p.hours; return t; }, { cards: 0, hours: 0 });
+
+const wrap = el("div");
+wrap.append(periodButtons([["day", "Today"], ["week", "This week"], ["month", "This month"], ["year", "This year"], ["all", "All time"]], volPeriod,
+function (p) { volPeriod = p; renderVolunteers(); }));
+wrap.append(el("p", "meta", rows.length + " volunteers · " + totals.cards + " cards · " + totals.hours + " hours (approved). Click a name to see their full history."));
+if (!rows.length) { wrap.append(el("div", "empty", "No approved submissions in this period.")); list.replaceChildren(wrap); return; }
+const t = el("table", "vtable");
+const head = el("tr");
+["Name", "Email", "Submissions", "Cards", "Hours", "Last approved"].forEach(function (h) { head.append(el("th", "", h)); });
+t.append(head);
+rows.forEach(function (p) {
+const tr = el("tr", "person");
+tr.append(el("td", "", p.name || "Unknown"), el("td", "", p.email || ""), el("td", "num", p.subs), el("td", "num", p.cards), el("td", "num", p.hours), el("td", "", p.last ? fmtDate(p.last) : ""));
+const hist = el("tr", "hist"); hist.hidden = true;
+const td = el("td"); td.colSpan = 6;
+const allCards = p.all.reduce(function (s, x) { return s + (x.card_count || 0); }, 0);
+const allHours = p.all.reduce(function (s, x) { return s + rowHours(x); }, 0);
+td.append(el("b", "", "All time: " + p.all.length + " submissions · " + allCards + " cards · " + allHours + " hours"));
+const ul = el("ul");
+p.all.slice().sort(function (a, b) { return whenOf(b) - whenOf(a); }).forEach(function (x) {
+ul.append(el("li", "", fmtDate(whenOf(x)) + " · " + (x.card_count || 0) + " cards · " + rowHours(x) + " hours" + (x.decided_by ? " · by " + x.decided_by : "")));
+});
+td.append(ul);
+hist.append(td);
+tr.addEventListener("click", function () { hist.hidden = !hist.hidden; });
+t.append(tr, hist);
+});
+wrap.append(t);
+list.replaceChildren(wrap);
+}
+
+// ---------- stats tab ----------
+let statPeriod = "week";
+let statMetric = "cards";
+let statCache = null;
+async function loadStats() {
+list.replaceChildren(el("div", "empty", "Loading…"));
+const r = await db.from("submissions").select("status,card_count,hours,created_at,decided_at,email")
+.eq("kind", "submission").order("created_at", { ascending: false }).limit(20000);
+if (r.error) { list.replaceChildren(el("div", "empty", "Couldn't load: " + r.error.message)); return; }
+statCache = r.data;
+renderStats();
+}
+function summarize(rows, from, to) {
+const s = { received: 0, approved: 0, rejected: 0, cards: 0, hours: 0, people: new Set() };
+rows.forEach(function (x) {
+const c = new Date(x.created_at);
+if (c >= from && c < to) s.received++;
+const w = whenOf(x);
+if (w >= from && w < to) {
+if (x.status === "approved") { s.approved++; s.cards += x.card_count || 0; s.hours += rowHours(x); s.people.add(String(x.email || "").toLowerCase()); }
+if (x.status === "rejected") s.rejected++;
+}
+});
+return s;
+}
+function renderStats() {
+const now = new Date();
+const start = periodStart(statPeriod);
+const end = new Date(now.getTime() + 1000);
+const pr = previousRange(statPeriod);
+const cur = summarize(statCache, start, end);
+const old = summarize(statCache, pr[0], pr[1]);
+const label = { day: "yesterday", week: "last week", month: "last month", year: "last year" }[statPeriod];
+
+const wrap = el("div");
+wrap.append(periodButtons([["day", "Today"], ["week", "This week"], ["month", "This month"], ["year", "This year"]], statPeriod,
+function (p) { statPeriod = p; renderStats(); }));
+const tiles = el("div", "tiles");
+function tile(value, name, oldValue) {
+const t = el("div", "tile");
+t.append(el("b", "", value), el("span", "", name));
+if (oldValue !== undefined) {
+const diff = value - oldValue;
+const c = el("div", "chg " + (diff > 0 ? "up" : diff < 0 ? "down" : ""), (diff > 0 ? "▲ " : diff < 0 ? "▼ " : "") + Math.abs(diff) + " vs " + label);
+t.append(c);
+}
+tiles.append(t);
+}
+tile(cur.cards, "Cards approved", old.cards);
+tile(cur.hours, "Hours given", old.hours);
+tile(cur.people.size, "Volunteers", old.people.size);
+tile(cur.received, "Submissions received", old.received);
+tile(cur.approved, "Approved", old.approved);
+tile(cur.rejected, "Rejected", old.rejected);
+const decidedCount = cur.approved + cur.rejected;
+tile(decidedCount ? Math.round(cur.approved / decidedCount * 100) + "%" : "–", "Approval rate");
+wrap.append(tiles);
+
+// chart buckets
+const buckets = [];
+if (statPeriod === "day") for (let h = 0; h < 24; h++) buckets.push({ label: (h % 12 || 12) + (h < 12 ? "a" : "p"), from: new Date(start.getTime() + h * 3600e3), to: new Date(start.getTime() + (h + 1) * 3600e3) });
+else if (statPeriod === "week") for (let i = 0; i < 7; i++) { const f = new Date(start); f.setDate(f.getDate() + i); const t2 = new Date(f); t2.setDate(t2.getDate() + 1); buckets.push({ label: f.toLocaleDateString(undefined, { weekday: "short" }), from: f, to: t2 }); }
+else if (statPeriod === "month") { const days = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate(); for (let i = 1; i <= days; i++) buckets.push({ label: String(i), from: new Date(start.getFullYear(), start.getMonth(), i), to: new Date(start.getFullYear(), start.getMonth(), i + 1) }); }
+else for (let m = 0; m < 12; m++) buckets.push({ label: new Date(2000, m, 1).toLocaleDateString(undefined, { month: "short" }), from: new Date(start.getFullYear(), m, 1), to: new Date(start.getFullYear(), m + 1, 1) });
+const vals = buckets.map(function (b) {
+const s = summarize(statCache, b.from, b.to);
+return statMetric === "cards" ? s.cards : statMetric === "hours" ? s.hours : s.received;
+});
+const max = Math.max.apply(null, vals.concat([1]));
+const chart = el("div", "chart");
+chart.append(periodButtons([["cards", "Cards approved"], ["hours", "Hours given"], ["received", "Submissions received"]], statMetric,
+function (m) { statMetric = m; renderStats(); }));
+const bars = el("div", "bars");
+const labels = el("div", "barlabels");
+vals.forEach(function (v, i) {
+const b = el("div", "bar"); b.style.height = (v / max * 100) + "%"; b.title = buckets[i].label + ": " + v;
+bars.append(b);
+labels.append(el("span", "", buckets.length > 14 && i % 3 ? "" : buckets[i].label));
+});
+chart.append(bars, labels);
+wrap.append(chart);
+list.replaceChildren(wrap);
+}
+
+// ---------- main loader ----------
+function cleanSearch() { return searchBox.value.replace(/[,()*%\\"']/g, " ").trim(); }
+async function fetchRows() {
+let q = db.from("submissions").select("*").eq("status", currentStatus)
+.order("created_at", { ascending: currentStatus === "pending" }).limit(currentStatus === "pending" ? 500 : 200);
+const term = cleanSearch();
+if (term) q = q.or("name.ilike.*" + term + "*,email.ilike.*" + term + "*,categories.ilike.*" + term + "*,message.ilike.*" + term + "*,other_email.ilike.*" + term + "*");
+return q;
+}
+async function render(rows) {
+dupSlots.clear();
+const paths = [];
+rows.forEach(function (r) { (r.thumbs || []).forEach(function (p) { if (p) paths.push(p); }); });
+const url = await signedUrls("thumbs", paths);
+const term = cleanSearch();
+if (!rows.length) {
+list.replaceChildren(el("div", "empty", term ? "No matches." : currentStatus === "pending" ? "All caught up. New submissions will show up here." : "Nothing here yet."));
 return;
 }
-list.replaceChildren.apply(list, res.data.map(buildCard));
+const cards = rows.map(function (r) { return buildCard(r, url); });
+if (currentStatus !== "pending" && rows.length >= 200) cards.push(el("p", "hint", "Showing the newest 200. Use search to find older ones."));
+list.replaceChildren.apply(list, cards);
+if (currentStatus === "pending") checkDuplicates(rows).catch(function (e) { console.warn("dup check", e); });
 }
+async function load() {
+const isStatus = STATUS_TABS.indexOf(currentStatus) >= 0;
+document.getElementById("dismissAll").hidden = !isStatus;
+document.getElementById("searchRow").hidden = !(isStatus || currentStatus === "access");
+document.getElementById("layout").classList.toggle("full", !isStatus);
+if (currentStatus === "access") { loadAccess(); return; }
+if (currentStatus === "volunteers") { loadVolunteers(); return; }
+if (currentStatus === "stats") { loadStats(); return; }
+list.replaceChildren(el("div", "empty", "Loading…"));
+const res = await fetchRows();
+if (res.error) { list.replaceChildren(el("div", "empty", "Couldn't load: " + res.error.message)); return; }
+lastIds = currentStatus + ":" + res.data.map(function (r) { return r.id + (r.signed_form_path ? "s" : "") + (r.hashes ? "h" : ""); }).join(",");
+render(res.data);
+}
+
+// ---------- auto-refresh ----------
+let refreshTimer = null;
+function busy() {
+const a = document.activeElement;
+return !document.getElementById("signerModal").hidden || (a && list.contains(a) && /INPUT|TEXTAREA/.test(a.tagName));
+}
+async function autoRefresh() {
+if (document.visibilityState !== "visible" || busy()) return;
+if (STATUS_TABS.indexOf(currentStatus) >= 0) {
+const res = await fetchRows();
+if (res.error) return;
+const ids = currentStatus + ":" + res.data.map(function (r) { return r.id + (r.signed_form_path ? "s" : "") + (r.hashes ? "h" : ""); }).join(",");
+if (ids !== lastIds && !busy()) { lastIds = ids; render(res.data); }
+}
+}
+function startAutoRefresh() {
+if (refreshTimer) return;
+refreshTimer = setInterval(autoRefresh, 30000);
+setInterval(backgroundHash, 120000);
+}
+
+let searchTimer = null;
+searchBox.addEventListener("input", function () {
+clearTimeout(searchTimer);
+searchTimer = setTimeout(load, 300);
+});
 
 document.getElementById("dismissAll").addEventListener("click", async function (e) {
 e.stopPropagation();
 if (currentStatus === "dismissed") { alert("These are already dismissed."); return; }
-if (!confirm("Dismiss everything on the " + currentStatus + " tab? No emails will be sent.")) return;
-const up = await db.from("submissions").update({ status: "dismissed", email_pending: false }).eq("status", currentStatus);
+const term = cleanSearch();
+if (!confirm("Dismiss everything" + (term ? " matching \"" + term + "\"" : "") + " on the " + currentStatus + " tab? No emails will be sent.")) return;
+const res = await fetchRows();
+if (res.error) { alert(res.error.message); return; }
+const ids = res.data.map(function (r) { return r.id; });
+if (!ids.length) return;
+const up = await db.from("submissions").update(Object.assign({ status: "dismissed", email_pending: false }, decidedStamp())).in("id", ids);
 if (up.error) { alert(up.error.message); return; }
 load();
 });
@@ -546,13 +1077,336 @@ load();
 document.getElementById("tabs").addEventListener("click", function (e) {
 const b = e.target.closest("button"); if (!b || b.id === "dismissAll") return;
 if (b.dataset.status !== "refresh") {
+if (b.dataset.status !== currentStatus) searchBox.value = "";
 currentStatus = b.dataset.status;
 document.querySelectorAll("#tabs button").forEach(function (x) { x.classList.toggle("on", x === b); });
 }
 load();
 });
 
+// ===================== FORM SIGNER =====================
+const signerModal = document.getElementById("signerModal");
+const sgPages = document.getElementById("sgPages");
+const sgMsg = document.getElementById("sgMsg");
+let sg = null;   // { row, onDone, bytes, pages:[{wrap,w,h,ratio}], items:[], armed, sel, sigUrl, sigBytes, sigType, sigRatio, hours }
+
+function loadScript(src) {
+return new Promise(function (res, rej) {
+if (document.querySelector('script[src="' + src + '"]')) return res();
+const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = function () { rej(new Error("Couldn't load " + src)); };
+document.head.appendChild(s);
+});
+}
+async function loadPdfLibs() {
+await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
+await loadScript("https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js");
+window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+}
+function sgSay(t, bad) { sgMsg.className = "msg" + (bad ? " bad" : ""); sgMsg.textContent = t; }
+function todayText() { const d = new Date(); return (d.getMonth() + 1) + "/" + d.getDate() + "/" + String(d.getFullYear()).slice(2); }
+function stampValue(key) {
+if (key === "hours") return String(sg.hours === "" || sg.hours == null ? "" : sg.hours);
+if (key === "date") return todayText();
+if (key === "work") return STAMP_WORK;
+if (key === "agency") return STAMP_AGENCY;
+if (key === "phone") return STAMP_PHONE;
+if (key === "check") return "X";
+return "";
+}
+const STAMPS = [["hours", "Hours"], ["date", "Date"], ["work", "Type of work"], ["agency", "Agency"], ["phone", "Phone"], ["check", "X mark"], ["sig", "Signature"], ["text", "Custom text"]];
+
+function buildStampButtons() {
+const box = document.getElementById("stampBtns");
+box.replaceChildren();
+STAMPS.forEach(function (s) {
+const b = el("button", "ghost stamp", s[1]); b.type = "button"; b.dataset.key = s[0];
+b.addEventListener("click", function () {
+if (s[0] === "sig" && !sg.sigUrl) { sgSay("Upload a signature first (button on the right).", true); return; }
+sg.armed = sg.armed === s[0] ? null : s[0];
+document.querySelectorAll(".stamp").forEach(function (x) { x.classList.toggle("on", x.dataset.key === sg.armed); });
+sgPages.classList.toggle("armed", !!sg.armed);
+sgSay(sg.armed ? "Now click on the form where it should go." : "Click a button above, then click on the form to place it.");
+});
+box.append(b);
+});
+}
+
+async function loadSignature() {
+sg.sigUrl = null; sg.sigBytes = null;
+const r = await db.storage.from("assets").download("signature.png");
+if (r.error || !r.data) { document.getElementById("sigUploadBtn").textContent = "Upload signature"; return; }
+sg.sigBytes = new Uint8Array(await r.data.arrayBuffer());
+sg.sigType = r.data.type || "image/png";
+sg.sigUrl = URL.createObjectURL(r.data);
+const bmp = await createImageBitmap(r.data);
+sg.sigRatio = bmp.height / bmp.width;
+document.getElementById("sigUploadBtn").textContent = "Change signature";
+}
+document.getElementById("sigUploadBtn").addEventListener("click", function () { document.getElementById("sigFile").click(); });
+document.getElementById("sigFile").addEventListener("change", async function (e) {
+const f = e.target.files[0]; e.target.value = "";
+if (!f) return;
+sgSay("Uploading signature…");
+const r = await db.storage.from("assets").upload("signature.png", f, { upsert: true, contentType: f.type });
+if (r.error) { sgSay("Couldn't upload: " + r.error.message, true); return; }
+await loadSignature();
+renderItems();
+sgSay("Signature saved. Click \"Signature\", then click on the form.");
+});
+
+async function toPdfBytes(blob, name) {
+const raw = new Uint8Array(await blob.arrayBuffer());
+const isPdf = raw.length > 4 && raw[0] === 0x25 && raw[1] === 0x50 && raw[2] === 0x44 && raw[3] === 0x46;
+if (isPdf) return raw;
+if (/^image\//.test(blob.type) || /\.(png|jpe?g|webp|gif|heic)$/i.test(name) || raw[0] === 0x89 || raw[0] === 0xFF) {
+const bmp = await createImageBitmap(blob);
+const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height;
+const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0);
+const jpg = await new Promise(function (res) { c.toBlob(res, "image/jpeg", 0.92); });
+const doc = await PDFLib.PDFDocument.create();
+const img = await doc.embedJpg(new Uint8Array(await jpg.arrayBuffer()));
+const W = 612, H = W * bmp.height / bmp.width;
+const page = doc.addPage([W, H]);
+page.drawImage(img, { x: 0, y: 0, width: W, height: H });
+return await doc.save();
+}
+return null;
+}
+
+async function renderPages() {
+sgPages.replaceChildren(el("div", "empty", "Loading the form…"));
+const pdf = await pdfjsLib.getDocument({ data: sg.bytes.slice(0) }).promise;
+const avail = Math.min(900, sgPages.clientWidth - 30);
+sg.pages = [];
+const frag = [];
+for (let i = 1; i <= pdf.numPages; i++) {
+const page = await pdf.getPage(i);
+const base = page.getViewport({ scale: 1 });
+const scale = avail / base.width * (window.devicePixelRatio || 1);
+const vp = page.getViewport({ scale: scale });
+const canvas = document.createElement("canvas"); canvas.width = vp.width; canvas.height = vp.height;
+await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+const wrap = el("div", "sg-page"); wrap.style.width = avail + "px";
+wrap.append(canvas);
+const idx = i - 1;
+wrap.addEventListener("click", function (e) { if (e.target === canvas) placeAt(idx, e); });
+sg.pages.push({ wrap: wrap, ratio: base.height / base.width });
+frag.push(wrap);
+}
+sgPages.replaceChildren.apply(sgPages, frag);
+sg.layoutSig = pdf.numPages + ":" + sg.pages[0].ratio.toFixed(2);
+renderItems();
+}
+
+function placeAt(pageIdx, e) {
+if (!sg.armed) { select(null); return; }
+const r = sg.pages[pageIdx].wrap.getBoundingClientRect();
+const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+const key = sg.armed;
+let item;
+if (key === "sig") item = { type: "sig", key: "sig", page: pageIdx, x: x, y: y - 0.02, w: 0.2 };
+else {
+let text = stampValue(key);
+if (key === "text") { text = prompt("Text to add:", "") || ""; if (!text) return; }
+if (key === "hours" && text === "") { text = prompt("How many hours?", "") || ""; if (!text) return; }
+item = { type: "text", key: key, page: pageIdx, x: x, y: y - 0.008, fs: 0.017, text: text };
+}
+sg.items.push(item);
+sg.armed = null;
+document.querySelectorAll(".stamp").forEach(function (b) { b.classList.remove("on"); });
+sgPages.classList.remove("armed");
+renderItems();
+select(item);
+sgSay("Placed. Drag to adjust, A−/A+ to resize, or click another button.");
+}
+
+function select(item) {
+sg.sel = item;
+document.querySelectorAll(".sg-item").forEach(function (n) { n.classList.toggle("sel", n._item === item); });
+}
+
+function renderItems() {
+if (!sg || !sg.pages) return;
+document.querySelectorAll(".sg-item").forEach(function (n) { n.remove(); });
+sg.items.forEach(function (it) {
+const pg = sg.pages[it.page]; if (!pg) return;
+const W = pg.wrap.clientWidth;
+const n = el("div", "sg-item");
+n._item = it;
+n.style.left = (it.x * 100) + "%";
+n.style.top = (it.y * 100) + "%";
+if (it.type === "sig") {
+n.style.width = (it.w * W) + "px";
+const img = document.createElement("img"); img.src = sg.sigUrl || ""; img.alt = "Signature";
+n.append(img);
+} else {
+n.style.fontSize = (it.fs * W) + "px";
+n.textContent = it.text;
+n.addEventListener("dblclick", function () {
+const t = prompt("Edit text:", it.text);
+if (t !== null) { it.text = t; renderItems(); select(it); }
+});
+}
+if (it === sg.sel) n.classList.add("sel");
+n.addEventListener("pointerdown", function (e) {
+e.preventDefault(); e.stopPropagation();
+select(it);
+n.setPointerCapture(e.pointerId);
+const r = pg.wrap.getBoundingClientRect();
+const sx = e.clientX, sy = e.clientY, x0 = it.x, y0 = it.y;
+function mv(ev) {
+it.x = Math.min(0.98, Math.max(0, x0 + (ev.clientX - sx) / r.width));
+it.y = Math.min(0.98, Math.max(0, y0 + (ev.clientY - sy) / r.height));
+n.style.left = (it.x * 100) + "%"; n.style.top = (it.y * 100) + "%";
+}
+function up() { n.removeEventListener("pointermove", mv); n.removeEventListener("pointerup", up); }
+n.addEventListener("pointermove", mv); n.addEventListener("pointerup", up);
+});
+pg.wrap.append(n);
+});
+}
+
+function resizeSel(f) {
+if (!sg || !sg.sel) { sgSay("Click something on the form first.", true); return; }
+if (sg.sel.type === "sig") sg.sel.w = Math.max(0.05, Math.min(0.6, sg.sel.w * f));
+else sg.sel.fs = Math.max(0.006, Math.min(0.06, sg.sel.fs * f));
+renderItems();
+}
+document.getElementById("sgSmaller").addEventListener("click", function () { resizeSel(1 / 1.15); });
+document.getElementById("sgBigger").addEventListener("click", function () { resizeSel(1.15); });
+document.getElementById("sgDelete").addEventListener("click", function () {
+if (!sg || !sg.sel) return;
+sg.items = sg.items.filter(function (i) { return i !== sg.sel; });
+sg.sel = null; renderItems();
+});
+document.addEventListener("keydown", function (e) {
+if (!sg || signerModal.hidden || !sg.sel) return;
+if ((e.key === "Delete" || e.key === "Backspace") && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
+sg.items = sg.items.filter(function (i) { return i !== sg.sel; }); sg.sel = null; renderItems(); e.preventDefault();
+}
+});
+
+// layouts
+async function loadLayouts() {
+const pick = document.getElementById("layoutPick");
+const r = await db.from("form_layouts").select("*").order("created_at", { ascending: false });
+sg.layouts = r.error ? [] : r.data;
+pick.replaceChildren(el("option", "", "Saved layouts…"));
+sg.layouts.forEach(function (l, i) { const o = el("option", "", l.name); o.value = String(i); pick.append(o); });
+}
+function applyLayout(l) {
+sg.items = (l.items || []).filter(function (it) { return it.page < sg.pages.length; }).map(function (it) {
+const c = Object.assign({}, it);
+if (c.type === "text" && c.key && c.key !== "text") c.text = stampValue(c.key) || c.text;
+return c;
+});
+sg.sel = null;
+renderItems();
+}
+document.getElementById("layoutPick").addEventListener("change", function (e) {
+const l = sg.layouts[Number(e.target.value)];
+if (l) { applyLayout(l); sgSay("Used layout \"" + l.name + "\". Check everything lines up."); }
+e.target.selectedIndex = 0;
+});
+document.getElementById("saveLayout").addEventListener("click", async function () {
+if (!sg.items.length) { sgSay("Place some things on the form first.", true); return; }
+const name = prompt("Name this layout (for example: TVUSD service log):", "");
+if (!name) return;
+const items = sg.items.map(function (it) { const c = Object.assign({}, it); if (c.key === "hours") c.text = ""; return c; });
+const r = await db.from("form_layouts").upsert({ name: name.trim(), sig: sg.layoutSig, items: items }, { onConflict: "name" });
+if (r.error) { sgSay("Couldn't save layout: " + r.error.message, true); return; }
+await loadLayouts();
+sgSay("Layout saved. Forms that look like this one will use it automatically.");
+});
+
+async function openFormFile(path) {
+sgSay("Loading the form…");
+const r = await db.storage.from("forms").download(path);
+if (r.error) { sgSay("Couldn't open the form: " + r.error.message, true); return; }
+let bytes = null;
+try { bytes = await toPdfBytes(r.data, path); } catch (e) { console.error(e); }
+if (!bytes) { sgPages.replaceChildren(el("div", "empty", "This file type can't be signed here (for example, Word files). Open it with the 📎 link and sign it by hand.")); sgSay("", false); return; }
+sg.bytes = bytes;
+sg.items = []; sg.sel = null;
+try { await renderPages(); }
+catch (e) { console.error(e); sgPages.replaceChildren(el("div", "empty", "Couldn't open this form. Open it with the 📎 link and sign it by hand.")); sgSay(String(e.message || e), true); return; }
+const auto = (sg.layouts || []).find(function (l) { return l.sig === sg.layoutSig; });
+if (auto) { applyLayout(auto); sgSay("Used your saved layout \"" + auto.name + "\". Check it, then click Save signed form."); }
+else sgSay("Click a button above, then click on the form to place it. Drag to move. Double-click text to edit.");
+}
+
+async function openSigner(row, hours, onDone) {
+signerModal.hidden = false;
+document.getElementById("sgSave").disabled = false;
+sg = { row: row, onDone: onDone, items: [], hours: hours, armed: null, sel: null };
+buildStampButtons();
+sgPages.replaceChildren(el("div", "empty", "Loading…"));
+try { await loadPdfLibs(); } catch (e) { sgSay(e.message, true); return; }
+await Promise.all([loadSignature(), loadLayouts()]);
+const pick = document.getElementById("formPick");
+pick.replaceChildren();
+(row.form_paths || []).forEach(function (p) { const o = el("option", "", p.split("/").pop().replace(/^\d+_/, "")); o.value = p; pick.append(o); });
+pick.hidden = (row.form_paths || []).length < 2;
+await openFormFile(row.form_paths[0]);
+}
+document.getElementById("formPick").addEventListener("change", function (e) { openFormFile(e.target.value); });
+function closeSigner() {
+signerModal.hidden = true;
+if (sg && sg.sigUrl) URL.revokeObjectURL(sg.sigUrl);
+sg = null;
+sgPages.replaceChildren();
+}
+document.getElementById("sgCancel").addEventListener("click", function () {
+if (sg && sg.items.length && !confirm("Close without saving?")) return;
+closeSigner();
+});
+
+function pdfSafe(t) { return String(t).replace(/[^\x20-\x7E\xA0-\xFF]/g, ""); }
+document.getElementById("sgSave").addEventListener("click", async function () {
+if (!sg || !sg.bytes) return;
+if (!sg.items.length) { sgSay("Nothing placed on the form yet.", true); return; }
+const btn = this; btn.disabled = true;
+sgSay("Saving…");
+try {
+const doc = await PDFLib.PDFDocument.load(sg.bytes, { ignoreEncryption: true });
+const font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+let sigImg = null;
+if (sg.items.some(function (i) { return i.type === "sig"; })) {
+sigImg = /jpe?g/i.test(sg.sigType) ? await doc.embedJpg(sg.sigBytes) : await doc.embedPng(sg.sigBytes);
+}
+const pages = doc.getPages();
+sg.items.forEach(function (it) {
+const page = pages[it.page]; if (!page) return;
+const sz = page.getSize(); const W = sz.width, H = sz.height;
+if (it.type === "sig") {
+const w = it.w * W, h = w * sigImg.height / sigImg.width;
+page.drawImage(sigImg, { x: it.x * W, y: H - it.y * H - h, width: w, height: h });
+} else {
+const size = it.fs * W;
+page.drawText(pdfSafe(it.text), { x: it.x * W, y: H - it.y * H - size * 0.8, size: size, font: font, color: PDFLib.rgb(0.1, 0.16, 0.55) });
+}
+});
+const out = await doc.save();
+const path = sg.row.id + ".pdf";
+const up = await db.storage.from("signed").upload(path, new Blob([out], { type: "application/pdf" }), { upsert: true, contentType: "application/pdf" });
+if (up.error) throw up.error;
+const u2 = await db.from("submissions").update({ signed_form_path: path }).eq("id", sg.row.id);
+if (u2.error) throw u2.error;
+sg.row.signed_form_path = path;
+const done = sg.onDone;
+closeSigner();
+if (done) done();
+} catch (e) {
+console.error(e);
+sgSay("Couldn't save: " + (e.message || e), true);
+btn.disabled = false;
+}
+});
+window.addEventListener("resize", function () { if (sg && sg.pages) renderItems(); });
+
+
 let myUserId = null;
+let myName = "";
 let inApp = false;
 let pendingCreds = null;
 let confirmTimer = null;
@@ -652,6 +1506,7 @@ me = { status: "pending" };
 if (me.status === "approved") {
 stopTimers();
 document.getElementById("accessTab").hidden = !me.is_admin;
+myName = me.name || user.email || "";
 if (!inApp) showApp();
 } else if (me.status === "rejected") {
 stopTimers();
@@ -717,7 +1572,7 @@ loginBox.hidden = true; app.hidden = true; waitBox.hidden = false; logoutBtn.hid
 function showApp() {
 inApp = true;
 loginBox.hidden = true; waitBox.hidden = true; app.hidden = false; logoutBtn.hidden = false;
-load(); loadSaved();
+load(); loadSaved(); startAutoRefresh(); backgroundHash();
 }
 
 db.auth.getSession().then(function (r) {
