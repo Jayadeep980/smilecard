@@ -117,7 +117,21 @@ button[disabled] { opacity:.55; cursor:default; }
 .galbox input[type=checkbox] { width:auto; margin-top:4px; }
 /* signer */
 .modal { position:fixed; inset:0; background:rgba(20,24,40,.55); z-index:50; display:flex; padding:12px; }
-.signer { background:#fff; margin:auto; width:min(1100px,100%); height:100%; border-radius:12px; display:grid; grid-template-rows:auto 1fr auto; overflow:hidden; }
+.signer { background:#fff; margin:auto; width:min(1100px,100%); height:100%; border-radius:12px; display:grid; grid-template-rows:auto auto 1fr auto; overflow:hidden; }
+.sg-tools { background:#faf7ff; }
+.tool.on, #sgBold.on { background:var(--ink); color:#fff; }
+.sg-pagebar { display:flex; gap:8px; align-items:center; margin:0 auto 6px; font-size:13px; }
+.sg-pagebar b { flex:1; }
+.sg-svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
+.sg-stroke { pointer-events:stroke; cursor:move; }
+.sg-stroke.sel { filter:drop-shadow(0 0 2px #b3266f) drop-shadow(0 0 2px #b3266f); }
+.sg-shape { border:0 solid transparent; box-sizing:border-box; }
+.sg-handle { position:absolute; width:16px; height:16px; margin:-8px 0 0 -8px; background:#fff; border:2px solid #b3266f; border-radius:4px; cursor:nwse-resize; z-index:5; touch-action:none; box-shadow:0 1px 3px rgba(0,0,0,.3); }
+.sg-whiteout { background:#fff; outline:1px dashed #a9b0c4; }
+.sg-highlight { background:rgba(255,230,0,.4); }
+.sg-ellipse { border-radius:50%; }
+.drawing .sg-page canvas { cursor:crosshair; touch-action:none; }
+body.night .sg-tools { background:#241f36; }
 .sg-bar { display:flex; flex-wrap:wrap; gap:6px; padding:10px; border-bottom:1px solid var(--line); align-items:center; }
 .sg-bar button, .sg-foot button { padding:6px 10px; font-size:13px; }
 .sg-bar select { width:auto; padding:6px; font-size:13px; }
@@ -197,7 +211,7 @@ body.night .dup b { color:#f3c969; }
 <h1>SmileCard Review</h1>
 <span class="rule">2 cards = 1 volunteer hour · an odd card carries over</span>
 </div>
-<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="alertBtn" type="button" hidden>🔕 Alerts: off</button><button class="ghost" id="settingsBtn" type="button" hidden>⚙ Settings</button><button class="ghost" id="logout" hidden>Sign out</button></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="alertBtn" type="button" hidden>🔕 Alerts: off</button><button class="ghost" id="editFormBtn" type="button" hidden title="Open any PDF or photo of a form to fill in, fix or sign">📄 Edit a form</button><input type="file" id="editFormFile" accept="application/pdf,image/*" hidden><button class="ghost" id="settingsBtn" type="button" hidden>⚙ Settings</button><button class="ghost" id="logout" hidden>Sign out</button></div>
 </div>
 
 <!-- Login -->
@@ -315,6 +329,22 @@ body.night .dup b { color:#f3c969; }
 <button class="ghost" id="saveLayout" type="button">Save layout</button>
 <button class="ghost" id="sigUploadBtn" type="button">Upload signature</button>
 <input type="file" id="sigFile" accept="image/png,image/jpeg" hidden>
+</div>
+<div class="sg-bar sg-tools">
+<b style="margin-right:6px">Tools:</b>
+<button class="ghost tool on" data-tool="" type="button" title="Select and drag things">↖ Move</button>
+<button class="ghost tool" data-tool="whiteout" type="button" title="Hide something on the form">⬜ Whiteout</button>
+<button class="ghost tool" data-tool="check" type="button">✓ Check</button>
+<button class="ghost tool" data-tool="ellipse" type="button">○ Circle</button>
+<button class="ghost tool" data-tool="box" type="button">▭ Box</button>
+<button class="ghost tool" data-tool="line" type="button">╱ Line</button>
+<button class="ghost tool" data-tool="pen" type="button">✏ Pen</button>
+<button class="ghost tool" data-tool="highlight" type="button">🖍 Highlight</button>
+<span style="flex:1"></span>
+<select id="sgColor" title="Color"><option value="blue">Blue</option><option value="black">Black</option><option value="red">Red</option></select>
+<button class="ghost" id="sgBold" type="button" title="Bold text" style="font-weight:800">B</button>
+<button class="ghost" id="sgUndo" type="button" title="Undo (Ctrl+Z)">↶ Undo</button>
+<button class="ghost" id="sgRedo" type="button" title="Redo (Ctrl+Y)">↷ Redo</button>
 </div>
 <div class="sg-pages" id="sgPages"></div>
 <div class="sg-foot">
@@ -1979,6 +2009,7 @@ buildStampButtons();
 b.append(x);
 }
 b.addEventListener("click", function () {
+if (sg.tool) setTool("");
 if (s[0] === "sig" && !sg.sigUrl) { sgSay("Upload a signature first (button on the right).", true); return; }
 sg.armed = sg.armed === s[0] ? null : s[0];
 document.querySelectorAll(".stamp").forEach(function (x) { x.classList.toggle("on", x.dataset.key === sg.armed); });
@@ -2066,6 +2097,7 @@ return await doc.save();
 return null;
 }
 
+// ----- the form pages -----
 async function renderPages() {
 sgPages.replaceChildren(el("div", "empty", "Loading the form…"));
 const pdf = await pdfjsLib.getDocument({ data: sg.bytes.slice(0) }).promise;
@@ -2079,18 +2111,87 @@ const scale = avail / base.width * (window.devicePixelRatio || 1);
 const vp = page.getViewport({ scale: scale });
 const canvas = document.createElement("canvas"); canvas.width = vp.width; canvas.height = vp.height;
 await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+const idx = i - 1;
+const bar = el("div", "sg-pagebar");
+bar.style.width = avail + "px";
+const turn = el("button", "ghost small", "⟳ Turn page"); turn.type = "button";
+turn.addEventListener("click", function () { turnPage(idx); });
+const del = el("button", "ghost small", "🗑 Delete page"); del.type = "button";
+del.addEventListener("click", function () { deletePage(idx); });
+bar.append(el("b", "", "Page " + i + " of " + pdf.numPages), turn, del);
 const wrap = el("div", "sg-page"); wrap.style.width = avail + "px";
 wrap.append(canvas);
-const idx = i - 1;
-wrap.addEventListener("click", function (e) { if (e.target === canvas) placeAt(idx, e); });
-sg.pages.push({ wrap: wrap, ratio: base.height / base.width });
-frag.push(wrap);
+const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+svg.setAttribute("class", "sg-svg");
+wrap.append(svg);
+canvas.addEventListener("click", function (e) {
+if (sg.justDrew) { sg.justDrew = false; return; }
+if (!sg.tool) placeAt(idx, e);
+});
+canvas.addEventListener("pointerdown", function (e) { if (sg.tool) startDraw(idx, e); });
+sg.pages.push({ wrap: wrap, svg: svg, ratio: base.height / base.width });
+frag.push(bar, wrap);
 }
 sgPages.replaceChildren.apply(sgPages, frag);
 sg.layoutSig = pdf.numPages + ":" + sg.pages[0].ratio.toFixed(2);
 renderItems();
 }
 
+// ----- undo / redo -----
+function snapshot() { return { items: JSON.parse(JSON.stringify(sg.items)), bytes: sg.bytes }; }
+function pushHistory() {
+sg.undo.push(snapshot());
+if (sg.undo.length > 60) sg.undo.shift();
+sg.redo = [];
+updateUndoButtons();
+}
+async function restore(snap) {
+const pagesChanged = snap.bytes !== sg.bytes;
+sg.items = snap.items; sg.bytes = snap.bytes; sg.sel = null;
+if (pagesChanged) await renderPages(); else renderItems();
+updateUndoButtons();
+}
+async function undoStep() { if (!sg || !sg.undo.length) return; sg.redo.push(snapshot()); await restore(sg.undo.pop()); }
+async function redoStep() { if (!sg || !sg.redo.length) return; sg.undo.push(snapshot()); await restore(sg.redo.pop()); }
+function updateUndoButtons() {
+document.getElementById("sgUndo").disabled = !sg || !sg.undo.length;
+document.getElementById("sgRedo").disabled = !sg || !sg.redo.length;
+}
+document.getElementById("sgUndo").addEventListener("click", undoStep);
+document.getElementById("sgRedo").addEventListener("click", redoStep);
+
+// ----- colors and tools -----
+const SG_COLORS = { blue: ["#1a2a8c", [0.1, 0.16, 0.55]], black: ["#111111", [0.07, 0.07, 0.07]], red: ["#c0201a", [0.75, 0.13, 0.1]] };
+function sgColor() { return document.getElementById("sgColor").value || "blue"; }
+document.getElementById("sgColor").addEventListener("change", function () {
+if (sg && sg.sel && sg.sel.type !== "sig" && sg.sel.kind !== "whiteout" && sg.sel.kind !== "highlight") {
+pushHistory(); sg.sel.color = sgColor(); renderItems();
+}
+});
+document.getElementById("sgBold").addEventListener("click", function () {
+const b = this;
+if (sg && sg.sel && sg.sel.type === "text") { pushHistory(); sg.sel.bold = !sg.sel.bold; b.classList.toggle("on", sg.sel.bold); renderItems(); return; }
+b.classList.toggle("on");
+});
+function setTool(t) {
+if (!sg) return;
+sg.tool = t || null;
+sg.armed = null;
+document.querySelectorAll(".stamp").forEach(function (x) { x.classList.remove("on"); });
+document.querySelectorAll(".tool").forEach(function (x) { x.classList.toggle("on", (x.dataset.tool || null) === sg.tool); });
+sgPages.classList.toggle("drawing", !!sg.tool);
+showHandle();
+sgPages.classList.remove("armed");
+const tips = {
+whiteout: "Drag a box over what you want to hide. Then use Custom text to type the right words on top.",
+box: "Drag to draw a box.", highlight: "Drag over what you want to highlight.", ellipse: "Drag to draw a circle.",
+line: "Drag to draw a line.", pen: "Hold down and draw.", check: "Click where the ✓ should go."
+};
+sgSay(sg.tool ? tips[sg.tool] + " Click ↖ Move when you're done." : "Click something to select it. Drag to move it.");
+}
+document.querySelectorAll(".tool").forEach(function (b) { b.addEventListener("click", function () { setTool(b.dataset.tool); }); });
+
+// ----- placing stamps (text, signature) -----
 function placeAt(pageIdx, e) {
 if (!sg.armed) { select(null); return; }
 const r = sg.pages[pageIdx].wrap.getBoundingClientRect();
@@ -2102,82 +2203,282 @@ else {
 let text = key.indexOf("c:") === 0 ? key.slice(2) : stampValue(key);
 if (key === "text") { text = prompt("Text to add:", "") || ""; if (!text) return; }
 if (key === "hours" && text === "") { text = prompt("How many hours?", "") || ""; if (!text) return; }
-item = { type: "text", key: key.indexOf("c:") === 0 ? "text" : key, page: pageIdx, x: x, y: y - 0.008, fs: 0.017, text: text };
+item = { type: "text", key: key.indexOf("c:") === 0 ? "text" : key, page: pageIdx, x: x, y: y - 0.008, fs: 0.017, text: text,
+color: sgColor(), bold: document.getElementById("sgBold").classList.contains("on") };
 }
+pushHistory();
 sg.items.push(item);
 sg.armed = null;
 document.querySelectorAll(".stamp").forEach(function (b) { b.classList.remove("on"); });
 sgPages.classList.remove("armed");
 renderItems();
 select(item);
-sgSay("Placed. Drag to adjust, A−/A+ to resize, or click another button.");
+sgSay("Placed. Drag it to move it, or drag the pink corner to make it bigger or smaller.");
 }
 
+// ----- drawing (whiteout, box, highlight, circle, line, pen, check) -----
+function pagePoint(pageIdx, e) {
+const r = sg.pages[pageIdx].wrap.getBoundingClientRect();
+return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
+}
+function startDraw(pageIdx, e) {
+e.preventDefault();
+const pg = sg.pages[pageIdx];
+const p0 = pagePoint(pageIdx, e);
+const tool = sg.tool;
+const color = sgColor();
+let it;
+if (tool === "check") {
+const w = 0.028, h = w / pg.ratio;
+it = { type: "stroke", kind: "check", page: pageIdx, color: color, sw: 0.004,
+points: [[p0.x - w / 2, p0.y], [p0.x - w / 6, p0.y + h / 2], [p0.x + w / 2, p0.y - h / 2]] };
+pushHistory(); sg.items.push(it); renderItems(); select(it);
+sg.justDrew = true;
+return;
+}
+if (tool === "pen" || tool === "line") it = { type: "stroke", kind: tool, page: pageIdx, color: color, sw: tool === "pen" ? 0.003 : 0.0025, points: [[p0.x, p0.y], [p0.x, p0.y]] };
+else it = { type: "shape", kind: tool, page: pageIdx, color: color, x: p0.x, y: p0.y, w: 0, h: 0, sw: 0.0025 };
+const before = snapshot();
+sg.items.push(it);
+renderItems();
+const wrap = pg.wrap;
+wrap.setPointerCapture(e.pointerId);
+function mv(ev) {
+const p = pagePoint(pageIdx, ev);
+if (it.kind === "pen") {
+const last = it.points[it.points.length - 1];
+if (Math.hypot(p.x - last[0], p.y - last[1]) > 0.002) it.points.push([p.x, p.y]);
+} else if (it.kind === "line") it.points[1] = [p.x, p.y];
+else { it.x = Math.min(p0.x, p.x); it.y = Math.min(p0.y, p.y); it.w = Math.abs(p.x - p0.x); it.h = Math.abs(p.y - p0.y); }
+updateNode(it);
+}
+function up() {
+wrap.removeEventListener("pointermove", mv); wrap.removeEventListener("pointerup", up); wrap.removeEventListener("pointercancel", up);
+const tiny = it.type === "shape" ? (it.w < 0.008 || it.h < 0.004)
+: it.kind === "line" ? Math.hypot(it.points[1][0] - it.points[0][0], it.points[1][1] - it.points[0][1]) < 0.01 : it.points.length < 3;
+if (tiny) { sg.items = sg.items.filter(function (x) { return x !== it; }); renderItems(); return; }
+sg.undo.push(before); sg.redo = []; updateUndoButtons();
+sg.justDrew = true;
+renderItems(); select(it);
+}
+wrap.addEventListener("pointermove", mv); wrap.addEventListener("pointerup", up); wrap.addEventListener("pointercancel", up);
+}
+
+// ----- showing items on the page -----
 function select(item) {
 sg.sel = item;
-document.querySelectorAll(".sg-item").forEach(function (n) { n.classList.toggle("sel", n._item === item); });
+document.querySelectorAll(".sg-item, .sg-svg .sg-stroke").forEach(function (n) { n.classList.toggle("sel", n._item === item); });
+if (item && item.type === "text") document.getElementById("sgBold").classList.toggle("on", !!item.bold);
+if (item && item.color) document.getElementById("sgColor").value = item.color;
+showHandle();
 }
-
-function renderItems() {
-if (!sg || !sg.pages) return;
-document.querySelectorAll(".sg-item").forEach(function (n) { n.remove(); });
-sg.items.forEach(function (it) {
-const pg = sg.pages[it.page]; if (!pg) return;
-const W = pg.wrap.clientWidth;
-const n = el("div", "sg-item");
-n._item = it;
-n.style.left = (it.x * 100) + "%";
-n.style.top = (it.y * 100) + "%";
-if (it.type === "sig") {
-n.style.width = (it.w * W) + "px";
-const img = document.createElement("img"); img.src = sg.sigUrl || ""; img.alt = "Signature";
-n.append(img);
-} else {
-n.style.fontSize = (it.fs * W) + "px";
-n.textContent = it.text;
-n.addEventListener("dblclick", function () {
-const t = prompt("Edit text:", it.text);
-if (t !== null) { it.text = t; renderItems(); select(it); }
+// ----- corner handle: drag it to make the selected thing bigger or smaller -----
+function showHandle() {
+document.querySelectorAll(".sg-handle").forEach(function (h) { h.remove(); });
+if (!sg || !sg.sel || !sg.sel._node || sg.tool) return;
+const it = sg.sel, pg = sg.pages[it.page]; if (!pg) return;
+const wr = pg.wrap.getBoundingClientRect(), nr = it._node.getBoundingClientRect();
+const h = el("div", "sg-handle");
+h.title = "Drag to make it bigger or smaller";
+h.style.left = (nr.right - wr.left) + "px";
+h.style.top = (nr.bottom - wr.top) + "px";
+pg.wrap.append(h);
+h.addEventListener("pointerdown", function (e) {
+e.preventDefault(); e.stopPropagation();
+h.setPointerCapture(e.pointerId);
+const W = wr.width, H = wr.height;
+const sx = e.clientX, sy = e.clientY;
+const before = snapshot();
+const from = JSON.parse(JSON.stringify(it));
+const w0 = Math.max(4, nr.width), h0 = Math.max(4, nr.height);
+let changed = false;
+function mv(ev) {
+const dx = ev.clientX - sx, dy = ev.clientY - sy;
+changed = true;
+if (it.type === "text") it.fs = Math.max(0.005, Math.min(0.12, from.fs * Math.max(0.1, (w0 + dx) / w0)));
+else if (it.type === "sig") it.w = Math.max(0.03, Math.min(0.9, from.w + dx / W));
+else if (it.type === "shape") { it.w = Math.max(0.005, from.w + dx / W); it.h = Math.max(0.003, from.h + dy / H); }
+else {
+const f = Math.max(0.1, Math.max((w0 + dx) / w0, (h0 + dy) / h0));
+const xs = from.points.map(function (q) { return q[0]; }), ys = from.points.map(function (q) { return q[1]; });
+const bx = Math.min.apply(null, xs), by = Math.min.apply(null, ys);
+it.points = from.points.map(function (q) { return [bx + (q[0] - bx) * f, by + (q[1] - by) * f]; });
+}
+updateNode(it);
+const r2 = it._node.getBoundingClientRect();
+h.style.left = (r2.right - wr.left) + "px"; h.style.top = (r2.bottom - wr.top) + "px";
+}
+function up() {
+h.removeEventListener("pointermove", mv); h.removeEventListener("pointerup", up); h.removeEventListener("pointercancel", up);
+if (changed) { sg.undo.push(before); sg.redo = []; updateUndoButtons(); }
+showHandle();
+}
+h.addEventListener("pointermove", mv); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
 });
 }
-if (it === sg.sel) n.classList.add("sel");
+function strokePoints(it, pg) {
+const W = pg.wrap.clientWidth, H = pg.wrap.clientHeight;
+return it.points.map(function (p) { return (p[0] * W).toFixed(1) + "," + (p[1] * H).toFixed(1); }).join(" ");
+}
+function updateNode(it) {
+const n = it._node; if (!n) return;
+const pg = sg.pages[it.page]; if (!pg) return;
+const W = pg.wrap.clientWidth;
+if (it.type === "stroke") {
+n.setAttribute("points", strokePoints(it, pg));
+n.setAttribute("stroke-width", Math.max(1, it.sw * W));
+n.setAttribute("stroke", (SG_COLORS[it.color] || SG_COLORS.blue)[0]);
+return;
+}
+n.style.left = (it.x * 100) + "%";
+n.style.top = (it.y * 100) + "%";
+if (it.type === "shape") {
+n.style.width = (it.w * 100) + "%";
+n.style.height = (it.h * 100) + "%";
+const c = (SG_COLORS[it.color] || SG_COLORS.blue)[0];
+n.style.borderWidth = (it.kind === "box" || it.kind === "ellipse") ? Math.max(1, it.sw * W) + "px" : "";
+n.style.borderColor = (it.kind === "box" || it.kind === "ellipse") ? c : "";
+} else if (it.type === "sig") n.style.width = (it.w * W) + "px";
+else {
+n.style.fontSize = (it.fs * W) + "px";
+n.style.color = (SG_COLORS[it.color] || SG_COLORS.blue)[0];
+n.style.fontWeight = it.bold ? "700" : "400";
+}
+}
+function itemBounds(it) {
+if (it.type === "stroke") {
+const xs = it.points.map(function (p) { return p[0]; }), ys = it.points.map(function (p) { return p[1]; });
+return { x: Math.min.apply(null, xs), y: Math.min.apply(null, ys) };
+}
+return { x: it.x, y: it.y };
+}
+function moveItem(it, from, dx, dy) {
+if (it.type === "stroke") it.points = from.points.map(function (p) { return [p[0] + dx, p[1] + dy]; });
+else { it.x = Math.min(0.99, Math.max(-0.05, from.x + dx)); it.y = Math.min(0.99, Math.max(-0.05, from.y + dy)); }
+}
+function makeDraggable(n, it, pg) {
 n.addEventListener("pointerdown", function (e) {
+if (sg.armed) { e.preventDefault(); e.stopPropagation(); placeAt(it.page, e); return; }
+if (sg.tool && sg.tool !== "") { return; }
 e.preventDefault(); e.stopPropagation();
 select(it);
 n.setPointerCapture(e.pointerId);
 const r = pg.wrap.getBoundingClientRect();
-const sx = e.clientX, sy = e.clientY, x0 = it.x, y0 = it.y;
+const sx = e.clientX, sy = e.clientY;
+const from = JSON.parse(JSON.stringify(it, function (k, v) { return k === "_node" ? undefined : v; }));
+const before = snapshot();
+let moved = false;
 function mv(ev) {
-it.x = Math.min(0.98, Math.max(0, x0 + (ev.clientX - sx) / r.width));
-it.y = Math.min(0.98, Math.max(0, y0 + (ev.clientY - sy) / r.height));
-n.style.left = (it.x * 100) + "%"; n.style.top = (it.y * 100) + "%";
+const dx = (ev.clientX - sx) / r.width, dy = (ev.clientY - sy) / r.height;
+if (Math.abs(dx) + Math.abs(dy) > 0.002) { if (!moved) document.querySelectorAll(".sg-handle").forEach(function (h) { h.remove(); }); moved = true; }
+moveItem(it, from, dx, dy); updateNode(it);
 }
-function up() { n.removeEventListener("pointermove", mv); n.removeEventListener("pointerup", up); }
-n.addEventListener("pointermove", mv); n.addEventListener("pointerup", up);
+function up() {
+n.removeEventListener("pointermove", mv); n.removeEventListener("pointerup", up); n.removeEventListener("pointercancel", up);
+if (moved) { sg.undo.push(before); sg.redo = []; updateUndoButtons(); }
+showHandle();
+}
+n.addEventListener("pointermove", mv); n.addEventListener("pointerup", up); n.addEventListener("pointercancel", up);
 });
+}
+function renderItems() {
+if (!sg || !sg.pages) return;
+document.querySelectorAll(".sg-item, .sg-handle").forEach(function (n) { n.remove(); });
+sg.pages.forEach(function (pg) {
+pg.svg.replaceChildren();
+pg.svg.setAttribute("viewBox", "0 0 " + pg.wrap.clientWidth + " " + pg.wrap.clientHeight);
+});
+// whiteout first so other things can sit on top of it
+const order = sg.items.slice().sort(function (a, b) { return (a.kind === "whiteout" ? 0 : 1) - (b.kind === "whiteout" ? 0 : 1); });
+order.forEach(function (it) {
+const pg = sg.pages[it.page]; if (!pg) return;
+let n;
+if (it.type === "stroke") {
+n = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+n.setAttribute("class", "sg-stroke");
+n.setAttribute("fill", "none"); n.setAttribute("stroke-linecap", "round"); n.setAttribute("stroke-linejoin", "round");
+pg.svg.append(n);
+} else {
+n = el("div", "sg-item" + (it.type === "shape" ? " sg-shape sg-" + it.kind : ""));
+if (it.type === "sig") {
+const img = document.createElement("img"); img.src = sg.sigUrl || ""; img.alt = "Signature";
+n.append(img);
+} else if (it.type === "text") {
+n.textContent = it.text;
+n.addEventListener("dblclick", function () {
+const t = prompt("Edit text:", it.text);
+if (t !== null && t !== it.text) { pushHistory(); it.text = t; renderItems(); select(it); }
+});
+}
 pg.wrap.append(n);
+}
+n._item = it;
+Object.defineProperty(it, "_node", { value: n, writable: true, configurable: true, enumerable: false });
+updateNode(it);
+if (it === sg.sel) n.classList.add("sel");
+makeDraggable(n, it, pg);
 });
+showHandle();
 }
 
+// ----- resize / delete -----
 function resizeSel(f) {
 if (!sg || !sg.sel) { sgSay("Click something on the form first.", true); return; }
-if (sg.sel.type === "sig") sg.sel.w = Math.max(0.05, Math.min(0.6, sg.sel.w * f));
-else sg.sel.fs = Math.max(0.006, Math.min(0.06, sg.sel.fs * f));
-renderItems();
+pushHistory();
+const it = sg.sel;
+if (it.type === "sig") it.w = Math.max(0.05, Math.min(0.6, it.w * f));
+else if (it.type === "text") it.fs = Math.max(0.006, Math.min(0.06, it.fs * f));
+else if (it.type === "shape") { it.w = Math.min(1, it.w * f); it.h = Math.min(1, it.h * f); }
+else {
+const b = itemBounds(it);
+it.points = it.points.map(function (p) { return [b.x + (p[0] - b.x) * f, b.y + (p[1] - b.y) * f]; });
+}
+renderItems(); select(it);
 }
 document.getElementById("sgSmaller").addEventListener("click", function () { resizeSel(1 / 1.15); });
 document.getElementById("sgBigger").addEventListener("click", function () { resizeSel(1.15); });
-document.getElementById("sgDelete").addEventListener("click", function () {
+function deleteSel() {
 if (!sg || !sg.sel) return;
+pushHistory();
 sg.items = sg.items.filter(function (i) { return i !== sg.sel; });
 sg.sel = null; renderItems();
-});
-document.addEventListener("keydown", function (e) {
-if (!sg || signerModal.hidden || !sg.sel) return;
-if ((e.key === "Delete" || e.key === "Backspace") && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
-sg.items = sg.items.filter(function (i) { return i !== sg.sel; }); sg.sel = null; renderItems(); e.preventDefault();
 }
+document.getElementById("sgDelete").addEventListener("click", deleteSel);
+document.addEventListener("keydown", function (e) {
+if (!sg || signerModal.hidden) return;
+const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+if ((e.ctrlKey || e.metaKey) && !typing && e.key.toLowerCase() === "z") { e.preventDefault(); if (e.shiftKey) redoStep(); else undoStep(); return; }
+if ((e.ctrlKey || e.metaKey) && !typing && e.key.toLowerCase() === "y") { e.preventDefault(); redoStep(); return; }
+if (e.key === "Escape" && sg.tool) { setTool(""); return; }
+if (sg.sel && (e.key === "Delete" || e.key === "Backspace") && !typing) { deleteSel(); e.preventDefault(); }
 });
+
+// ----- turn / delete pages -----
+async function turnPage(idx) {
+if (sg.items.some(function (i) { return i.page === idx; }) &&
+!confirm("Turning the page removes what you added on it. Turn it anyway? (Tip: turn pages first, then add things.)")) return;
+pushHistory();
+const doc = await PDFLib.PDFDocument.load(sg.bytes, { ignoreEncryption: true });
+const page = doc.getPages()[idx];
+page.setRotation(PDFLib.degrees(((page.getRotation().angle || 0) + 90) % 360));
+sg.bytes = await doc.save();
+sg.items = sg.items.filter(function (i) { return i.page !== idx; });
+sg.sel = null;
+await renderPages();
+sgSay("Page turned. Click ↶ Undo to turn it back.");
+}
+async function deletePage(idx) {
+if (sg.pages.length < 2) { sgSay("The form needs at least one page.", true); return; }
+if (!confirm("Delete page " + (idx + 1) + "?" + (sg.items.some(function (i) { return i.page === idx; }) ? " What you added on it goes too." : ""))) return;
+pushHistory();
+const doc = await PDFLib.PDFDocument.load(sg.bytes, { ignoreEncryption: true });
+doc.removePage(idx);
+sg.bytes = await doc.save();
+sg.items = sg.items.filter(function (i) { return i.page !== idx; }).map(function (i) { if (i.page > idx) i.page--; return i; });
+sg.sel = null;
+await renderPages();
+sgSay("Page deleted. Click ↶ Undo to bring it back.");
+}
 
 // custom buttons (saved when you click Save layout)
 async function loadCustomStamps() {
@@ -2195,7 +2496,7 @@ sg.layouts.forEach(function (l, i) { const o = el("option", "", l.name); o.value
 }
 function applyLayout(l) {
 sg.items = (l.items || []).filter(function (it) { return it.page < sg.pages.length; }).map(function (it) {
-const c = Object.assign({}, it);
+const c = JSON.parse(JSON.stringify(it));
 if (c.type === "text" && c.key && c.key !== "text") c.text = stampValue(c.key) || c.text;
 return c;
 });
@@ -2204,14 +2505,14 @@ renderItems();
 }
 document.getElementById("layoutPick").addEventListener("change", function (e) {
 const l = sg.layouts[Number(e.target.value)];
-if (l) { applyLayout(l); sgSay("Used layout \"" + l.name + "\". Check everything lines up."); }
+if (l) { pushHistory(); applyLayout(l); sgSay("Used layout \"" + l.name + "\". Check everything lines up."); }
 e.target.selectedIndex = 0;
 });
 document.getElementById("saveLayout").addEventListener("click", async function () {
 if (!sg.items.length) { sgSay("Place some things on the form first.", true); return; }
 const name = prompt("Name this layout (for example: TVUSD service log):", "");
 if (!name) return;
-const items = sg.items.map(function (it) { const c = Object.assign({}, it); if (c.key === "hours") c.text = ""; return c; });
+const items = sg.items.map(function (it) { const c = JSON.parse(JSON.stringify(it)); if (c.key === "hours") c.text = ""; return c; });
 const r = await db.from("form_layouts").upsert({ name: name.trim(), sig: sg.layoutSig, items: items }, { onConflict: "name" });
 if (r.error) { sgSay("Couldn't save layout: " + r.error.message, true); return; }
 const have = new Set((sg.customStamps || []).map(function (c) { return c.text; }));
@@ -2227,37 +2528,60 @@ await loadLayouts();
 sgSay("Layout saved. Forms that look like this one will use it automatically.");
 });
 
+async function showForm(bytes) {
+sg.bytes = bytes;
+sg.items = []; sg.sel = null; sg.undo = []; sg.redo = []; updateUndoButtons();
+try { await renderPages(); }
+catch (e) { console.error(e); sgPages.replaceChildren(el("div", "empty", "Couldn't open this form. Open it with the 📎 link and sign it by hand.")); sgSay(String(e.message || e), true); return; }
+const auto = (sg.layouts || []).find(function (l) { return l.sig === sg.layoutSig; });
+if (auto) { applyLayout(auto); sgSay("Used your saved layout \"" + auto.name + "\". Check it, then click Save."); }
+else sgSay("Click a button above, then click on the form to place it. Drag to move. Double-click text to edit.");
+}
 async function openFormFile(path) {
 sgSay("Loading the form…");
 const r = await db.storage.from("forms").download(path);
 if (r.error) { sgSay("Couldn't open the form: " + r.error.message, true); return; }
 let bytes = null;
 try { bytes = await toPdfBytes(r.data, path); } catch (e) { console.error(e); }
-if (!bytes) { sgPages.replaceChildren(el("div", "empty", "This file type can't be signed here (for example, Word files). Open it with the 📎 link and sign it by hand.")); sgSay("", false); return; }
-sg.bytes = bytes;
-sg.items = []; sg.sel = null;
-try { await renderPages(); }
-catch (e) { console.error(e); sgPages.replaceChildren(el("div", "empty", "Couldn't open this form. Open it with the 📎 link and sign it by hand.")); sgSay(String(e.message || e), true); return; }
-const auto = (sg.layouts || []).find(function (l) { return l.sig === sg.layoutSig; });
-if (auto) { applyLayout(auto); sgSay("Used your saved layout \"" + auto.name + "\". Check it, then click Save signed form."); }
-else sgSay("Click a button above, then click on the form to place it. Drag to move. Double-click text to edit.");
+if (!bytes) { sgPages.replaceChildren(el("div", "empty", "This file type can't be opened here (for example, Word files). Open it with the 📎 link and sign it by hand.")); sgSay("", false); return; }
+await showForm(bytes);
 }
 
-async function openSigner(row, hours, onDone) {
+async function prepSigner(row, hours, onDone) {
 signerModal.hidden = false;
 document.getElementById("sgSave").disabled = false;
-sg = { row: row, onDone: onDone, items: [], hours: hours, armed: null, sel: null };
+document.getElementById("sgSave").textContent = row ? "Save signed form" : "⬇ Download PDF";
+sg = { row: row, onDone: onDone, items: [], hours: hours, armed: null, sel: null, tool: null, undo: [], redo: [] };
+setTool("");
+updateUndoButtons();
 buildStampButtons();
 sgPages.replaceChildren(el("div", "empty", "Loading…"));
-try { await loadPdfLibs(); } catch (e) { sgSay(e.message, true); return; }
+try { await loadPdfLibs(); } catch (e) { sgSay(e.message, true); return false; }
 await Promise.all([loadSignature(), loadLayouts(), loadCustomStamps()]);
 buildStampButtons();
+return true;
+}
+async function openSigner(row, hours, onDone) {
+if (!(await prepSigner(row, hours, onDone))) return;
 const pick = document.getElementById("formPick");
 pick.replaceChildren();
 (row.form_paths || []).forEach(function (p) { const o = el("option", "", p.split("/").pop().replace(/^\d+_/, "")); o.value = p; pick.append(o); });
 pick.hidden = (row.form_paths || []).length < 2;
 await openFormFile(row.form_paths[0]);
 }
+// "Edit a form": any PDF or photo from your computer; the result downloads.
+document.getElementById("editFormBtn").addEventListener("click", function () { document.getElementById("editFormFile").click(); });
+document.getElementById("editFormFile").addEventListener("change", async function (e) {
+const f = e.target.files[0]; e.target.value = "";
+if (!f) return;
+if (!(await prepSigner(null, "", null))) return;
+document.getElementById("formPick").hidden = true;
+sg.fileName = f.name.replace(/\.[^.]+$/, "");
+let bytes = null;
+try { bytes = await toPdfBytes(f, f.name); } catch (err) { console.error(err); }
+if (!bytes) { sgPages.replaceChildren(el("div", "empty", "This file type can't be opened here. Use a PDF or a photo (JPG or PNG).")); return; }
+await showForm(bytes);
+});
 document.getElementById("formPick").addEventListener("change", function (e) { openFormFile(e.target.value); });
 function closeSigner() {
 signerModal.hidden = true;
@@ -2266,36 +2590,91 @@ sg = null;
 sgPages.replaceChildren();
 }
 document.getElementById("sgCancel").addEventListener("click", function () {
-if (sg && sg.items.length && !confirm("Close without saving?")) return;
+if (sg && (sg.items.length || sg.undo.length) && !confirm("Close without saving?")) return;
 closeSigner();
 });
 
+// ----- saving: draws everything into the PDF (works on turned pages too) -----
 function pdfSafe(t) { return String(t).replace(/[^\x20-\x7E\xA0-\xFF]/g, ""); }
-document.getElementById("sgSave").addEventListener("click", async function () {
-if (!sg || !sg.bytes) return;
-if (!sg.items.length) { sgSay("Nothing placed on the form yet.", true); return; }
-const btn = this; btn.disabled = true;
-sgSay("Saving…");
-try {
+function pageMapper(page) {
+const sz = page.getSize(); const W = sz.width, H = sz.height;
+const r = (((page.getRotation().angle || 0) % 360) + 360) % 360;
+const Wd = r % 180 ? H : W, Hd = r % 180 ? W : H;
+// (u, v) = fractions of the page as you see it, v measured from the top
+function pt(u, v) {
+if (r === 90) return { x: v * W, y: u * H };
+if (r === 180) return { x: W - u * W, y: v * H };
+if (r === 270) return { x: W - v * W, y: H - u * H };
+return { x: u * W, y: H - v * H };
+}
+return { pt: pt, Wd: Wd, Hd: Hd, rot: PDFLib.degrees(r) };
+}
+async function buildEditedPdf() {
 const doc = await PDFLib.PDFDocument.load(sg.bytes, { ignoreEncryption: true });
 const font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+const bold = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
 let sigImg = null;
 if (sg.items.some(function (i) { return i.type === "sig"; })) {
 sigImg = /jpe?g/i.test(sg.sigType) ? await doc.embedJpg(sg.sigBytes) : await doc.embedPng(sg.sigBytes);
 }
 const pages = doc.getPages();
-sg.items.forEach(function (it) {
+const order = sg.items.slice().sort(function (a, b) { return (a.kind === "whiteout" ? 0 : 1) - (b.kind === "whiteout" ? 0 : 1); });
+order.forEach(function (it) {
 const page = pages[it.page]; if (!page) return;
-const sz = page.getSize(); const W = sz.width, H = sz.height;
+const m = pageMapper(page);
+const col = (SG_COLORS[it.color] || SG_COLORS.blue)[1];
+const rgb = PDFLib.rgb(col[0], col[1], col[2]);
 if (it.type === "sig") {
-const w = it.w * W, h = w * sigImg.height / sigImg.width;
-page.drawImage(sigImg, { x: it.x * W, y: H - it.y * H - h, width: w, height: h });
+const w = it.w * m.Wd, h = w * sigImg.height / sigImg.width;
+const p = m.pt(it.x, it.y + h / m.Hd);
+page.drawImage(sigImg, { x: p.x, y: p.y, width: w, height: h, rotate: m.rot });
+} else if (it.type === "text") {
+const size = it.fs * m.Wd;
+const p = m.pt(it.x, it.y + (size * 0.8) / m.Hd);
+page.drawText(pdfSafe(it.text), { x: p.x, y: p.y, size: size, font: it.bold ? bold : font, color: rgb, rotate: m.rot });
+} else if (it.type === "shape") {
+const w = it.w * m.Wd, h = it.h * m.Hd;
+const bw = Math.max(0.8, it.sw * m.Wd);
+if (it.kind === "ellipse") {
+const c = m.pt(it.x + it.w / 2, it.y + it.h / 2);
+const sideways = m.Wd !== page.getSize().width;
+page.drawEllipse({ x: c.x, y: c.y, xScale: (sideways ? h : w) / 2, yScale: (sideways ? w : h) / 2, borderColor: rgb, borderWidth: bw });
 } else {
-const size = it.fs * W;
-page.drawText(pdfSafe(it.text), { x: it.x * W, y: H - it.y * H - size * 0.8, size: size, font: font, color: PDFLib.rgb(0.1, 0.16, 0.55) });
+const p = m.pt(it.x, it.y + it.h);
+const o = { x: p.x, y: p.y, width: w, height: h, rotate: m.rot };
+if (it.kind === "whiteout") Object.assign(o, { color: PDFLib.rgb(1, 1, 1) });
+else if (it.kind === "highlight") Object.assign(o, { color: PDFLib.rgb(1, 0.9, 0), opacity: 0.38 });
+else Object.assign(o, { borderColor: rgb, borderWidth: bw });
+page.drawRectangle(o);
+}
+} else if (it.type === "stroke") {
+const t = Math.max(0.8, it.sw * m.Wd);
+for (let k = 1; k < it.points.length; k++) {
+const a = m.pt(it.points[k - 1][0], it.points[k - 1][1]), b = m.pt(it.points[k][0], it.points[k][1]);
+page.drawLine({ start: a, end: b, thickness: t, color: rgb, lineCap: PDFLib.LineCapStyle.Round });
+}
 }
 });
-const out = await doc.save();
+return await doc.save();
+}
+document.getElementById("sgSave").addEventListener("click", async function () {
+if (!sg || !sg.bytes) return;
+if (!sg.items.length && !sg.undo.length) { sgSay("Nothing changed on the form yet.", true); return; }
+const btn = this; btn.disabled = true;
+sgSay("Saving…");
+try {
+const out = await buildEditedPdf();
+if (!sg.row) {
+const a = document.createElement("a");
+a.href = URL.createObjectURL(new Blob([out], { type: "application/pdf" }));
+a.download = (sg.fileName || "Form") + " (edited).pdf";
+document.body.append(a); a.click(); a.remove();
+setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+logActivity("Edited a form", sg.fileName || "", "downloaded");
+sgSay("Downloaded. You can keep editing or close this.");
+btn.disabled = false;
+return;
+}
 const path = sg.row.id + ".pdf";
 const up = await db.storage.from("signed").upload(path, new Blob([out], { type: "application/pdf" }), { upsert: true, contentType: "application/pdf" });
 if (up.error) throw up.error;
@@ -2459,7 +2838,7 @@ if (event === "SIGNED_IN" && session && !inApp && !pendingCreds) setTimeout(afte
 
 logoutBtn.addEventListener("click", async function () {
 stopTimers();
-document.getElementById("settingsBtn").hidden = true; settingsModal.hidden = true; alertBtn.hidden = true; if (alertTimer) { clearInterval(alertTimer); alertTimer = null; } seenPending = null; document.title = "SmileCard Review";
+document.getElementById("settingsBtn").hidden = true; document.getElementById("editFormBtn").hidden = true; settingsModal.hidden = true; alertBtn.hidden = true; if (alertTimer) { clearInterval(alertTimer); alertTimer = null; } seenPending = null; document.title = "SmileCard Review";
 pendingCreds = null;
 await db.auth.signOut();
 myUserId = null;
@@ -2483,7 +2862,7 @@ loginBox.hidden = true; app.hidden = true; waitBox.hidden = false; logoutBtn.hid
 function showApp() {
 inApp = true;
 loginBox.hidden = true; waitBox.hidden = true; app.hidden = false; logoutBtn.hidden = false;
-document.getElementById("settingsBtn").hidden = false;
+document.getElementById("settingsBtn").hidden = false; document.getElementById("editFormBtn").hidden = false;
 load(); loadSaved(); startAutoRefresh(); backgroundHash(); startAlerts();
 }
 
